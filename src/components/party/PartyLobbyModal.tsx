@@ -124,7 +124,7 @@ export const PartyLobbyModal = ({
     const link = companionUrl ?? `flick://party/${room.code}`;
     try {
       await Share.share({
-        message: `Join my Flick watch party ${room.code}\n${link}`,
+        message: `Join my 2%Flick watch party ${room.code}\n${link}`,
       });
     } catch {
       // ignored
@@ -172,8 +172,8 @@ export const PartyLobbyModal = ({
                 <VStack space="md">
                   <Text size="sm" className="text-muted-foreground">
                     {content?.title
-                      ? `Create a room for ${content.title}. Friends can join from Flick or the web.`
-                      : 'Create a room. Friends can join from Flick or the web.'}
+                      ? `Create a room for ${content.title}. Friends can join from 2%Flick or the web.`
+                      : 'Create a room. Friends can join from 2%Flick or the web.'}
                   </Text>
                   <VStack space="xs">
                     <Text size="sm" className="text-muted-foreground">

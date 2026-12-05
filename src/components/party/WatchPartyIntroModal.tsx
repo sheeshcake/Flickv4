@@ -83,7 +83,7 @@ export const WatchPartyIntroModal = ({
             <Text size="sm" className="text-muted-foreground">
               Watch the same title together. Each device plays its own stream;
               the room only syncs play, pause, and seek. Friends can join from
-              Flick or the web companion.
+              2%Flick or the web companion.
             </Text>
             <Text size="sm" className="text-muted-foreground">
               This feature is in beta rooms, sync, and the web player may be
