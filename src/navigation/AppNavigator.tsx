@@ -17,6 +17,10 @@ import { VideoAspectSettingsScreen } from '@/src/screens/VideoAspectSettingsScre
 import { RegionSettingsScreen } from '@/src/screens/RegionSettingsScreen';
 import { PlaybackPerformanceScreen } from '@/src/screens/PlaybackPerformanceScreen';
 import { ProfilesScreen } from '@/src/screens/ProfilesScreen';
+import { AdminScreen } from '@/src/screens/AdminScreen';
+import { StatsScreen } from '@/src/screens/StatsScreen';
+import { MovieNightScreen } from '@/src/screens/MovieNightScreen';
+import { TraktScreen } from '@/src/screens/TraktScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
 import { DisclaimerScreen } from '@/src/screens/DisclaimerScreen';
 import { CreditsScreen } from '@/src/screens/CreditsScreen';
@@ -88,6 +92,10 @@ export const AppNavigator = () => {
           component={ProfilesScreen}
           options={{ animation: 'fade' }}
         />
+        <Stack.Screen name="Admin" component={AdminScreen} />
+        <Stack.Screen name="Stats" component={StatsScreen} />
+        <Stack.Screen name="MovieNight" component={MovieNightScreen} />
+        <Stack.Screen name="Trakt" component={TraktScreen} />
         <Stack.Screen
           name="Main"
           component={isTVLayout ? TVNavigator : TabNavigator}

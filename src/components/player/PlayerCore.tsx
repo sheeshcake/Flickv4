@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Video, {
   SelectedTrackType,
@@ -86,6 +86,9 @@ import { WyzieService } from '@/src/services/WyzieService';
 import type { LocalDownloadedSubtitle } from '@/src/services/DownloadService';
 import type { Episode, MediaItem } from '@/src/types';
 import { isTV } from '@/src/utils/tv';
+import { WatchLogService } from '@/src/services/WatchLogService';
+import { TraktService } from '@/src/services/TraktService';
+import { SleepTimerService } from '@/src/services/SleepTimerService';
 
 interface PlayerCoreProps {
   source: ReactVideoSource;
@@ -957,6 +960,51 @@ export const PlayerCore = ({
       saveProgress();
     };
   }, [saveProgress]);
+
+  // Family features: watch log, bedtime timer and Trakt scrobbling.
+  const loggedCompleteRef = useRef(false);
+  const wlLastRef = useRef(0);
+  useEffect(() => {
+    loggedCompleteRef.current = false;
+    wlLastRef.current = 0;
+  }, [item.id, season, episode]);
+
+  useEffect(() => {
+    if (paused) {
+      wlLastRef.current = 0;
+      return;
+    }
+    const iv = setInterval(() => {
+      const t = currentTimeRef.current;
+      const dur = durationRef.current;
+      if (wlLastRef.current > 0) void WatchLogService.addSeconds(t - wlLastRef.current);
+      wlLastRef.current = t;
+      if (dur > 0 && t / dur > 0.92 && !loggedCompleteRef.current) {
+        loggedCompleteRef.current = true;
+        void WatchLogService.logCompleted(item, season, episode);
+      }
+      if (SleepTimerService.consumeIfExpired()) {
+        setPaused(true);
+        Alert.alert('Bedtime timer', 'Playback paused. Sweet dreams!');
+      }
+    }, 5000);
+    return () => clearInterval(iv);
+  }, [paused, item, season, episode]);
+
+  const traktPct = useCallback(() => {
+    const dur = durationRef.current;
+    return dur > 0 ? Math.min(100, (currentTimeRef.current / dur) * 100) : 0;
+  }, []);
+
+  useEffect(() => {
+    void TraktService.scrobble(paused ? 'pause' : 'start', item, traktPct(), season, episode);
+  }, [paused, item, season, episode, traktPct]);
+
+  useEffect(() => {
+    return () => {
+      void TraktService.scrobble('stop', item, traktPct(), season, episode);
+    };
+  }, [item, season, episode, traktPct]);
 
   const togglePlay = useCallback(() => {
     if (partyRole === 'guest') return;

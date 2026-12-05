@@ -18,6 +18,7 @@ import { DownloadsScreen } from '@/src/screens/DownloadsScreen';
 import { LiveTvScreen } from '@/src/screens/LiveTvScreen';
 import { LiveSportsScreen } from '@/src/screens/LiveSportsScreen';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
+import { useAdmin } from '@/src/hooks/useAdmin';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -31,6 +32,7 @@ export type MainTabParamList = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const TabNavigator = () => {
+  const { downloadsEnabled, sportsEnabled } = useAdmin();
   return (
     <Tab.Navigator
       tabBar={(props) => (
@@ -77,24 +79,28 @@ export const TabNavigator = () => {
           }}
         />
       ) : null}
-      <Tab.Screen
-        name="Sports"
-        component={LiveSportsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <SportsIcon color={color} size={size} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Downloads"
-        component={DownloadsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <DownloadIcon color={color} size={size} />
-          ),
-        }}
-      />
+      {sportsEnabled ? (
+        <Tab.Screen
+          name="Sports"
+          component={LiveSportsScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <SportsIcon color={color} size={size} />
+            ),
+          }}
+        />
+      ) : null}
+      {downloadsEnabled ? (
+        <Tab.Screen
+          name="Downloads"
+          component={DownloadsScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <DownloadIcon color={color} size={size} />
+            ),
+          }}
+        />
+      ) : null}
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}

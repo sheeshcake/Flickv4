@@ -101,3 +101,17 @@ export const sanitizeProfiles = (raw: unknown): Profile[] => {
 /** Storage key for a base key under a given profile ("main" keeps legacy keys). */
 export const scopedKey = (base: string, profileId: string): string =>
   profileId === MAIN_PROFILE_ID ? base : `${base}@${profileId}`;
+
+/**
+ * Recover a profile's 4-digit PIN from its hash. A 4-digit PIN has only 10,000
+ * possibilities, so this is instant. Used by the admin screen so the owner can
+ * help someone who forgot their PIN.
+ */
+export const recoverPin = (pinHash: string | undefined, profileId: string): string | null => {
+  if (!pinHash) return null;
+  for (let i = 0; i < 10000; i += 1) {
+    const pin = String(i).padStart(4, '0');
+    if (hashPin(pin, profileId) === pinHash) return pin;
+  }
+  return null;
+};

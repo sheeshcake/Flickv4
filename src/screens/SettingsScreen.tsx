@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  BarChart3,
+  Clapperboard,
+  Link2,
+  Moon,
+  ShieldCheck,
   Bug,
   ChevronRight,
   Captions,
@@ -30,6 +36,7 @@ import { ScrollView } from '@/components/ui/scroll-view';
 import { Focusable } from '@/src/components/Focusable';
 import { useServers } from '@/src/hooks/useServers';
 import { useProfiles } from '@/src/hooks/useProfiles';
+import { SleepTimerService } from '@/src/services/SleepTimerService';
 import { useSubtitleSettings } from '@/src/hooks/useSubtitleSettings';
 import {
   getQualityLabel,
@@ -51,6 +58,7 @@ import { PARTY_DISPLAY_NAME_MAX } from '@/src/party/displayName';
 import { formatMemoryGb } from '@/src/utils/deviceRecommendations';
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import type { RootStackParamList } from '@/src/navigation/types';
+import { useAdmin } from '@/src/hooks/useAdmin';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -69,7 +77,8 @@ export const SettingsScreen = () => {
   const subtitleLangLabel = getLanguageLabel(subtitleSettings.defaultLanguage);
   const videoQualityLabel = getQualityLabel(videoQuality);
   const videoAspectLabel = getAspectLabel(videoAspect);
-  const { activeProfile } = useProfiles();
+  const { activeProfile, startupMode, setStartupMode } = useProfiles();
+  const { partyEnabled } = useAdmin();
   const { region } = useCatalogRegion();
   const regionName = getRegionName(region);
   const [updaterOpen, setUpdaterOpen] = useState(false);
@@ -97,12 +106,63 @@ export const SettingsScreen = () => {
             value={`${activeProfile.avatar} ${activeProfile.name}`}
             onPress={() => navigation.navigate('Profiles')}
           />
-          <MenuRow
-            icon={Users}
-            label="Join watch party"
-            value="Live rooms or a code"
-            onPress={() => navigation.navigate('JoinParty', {})}
+          <SwitchRow
+            icon={UserCircle}
+            label="Ask who's watching at launch"
+            hint={
+              startupMode === 'ask'
+                ? 'On: the profile screen shows first every time.'
+                : 'Off: the app continues as the last profile you used.'
+            }
+            value={startupMode === 'ask'}
+            onToggle={(on) => setStartupMode(on ? 'ask' : 'last')}
           />
+          <MenuRow
+            icon={BarChart3}
+            label="Watch stats & family"
+            value="Hours, streaks, badges for every profile"
+            onPress={() => navigation.navigate('Stats')}
+          />
+          <MenuRow
+            icon={Clapperboard}
+            label="Movie night"
+            value="Pick something nobody in the room has seen"
+            onPress={() => navigation.navigate('MovieNight')}
+          />
+          <MenuRow
+            icon={Moon}
+            label="Bedtime timer"
+            value="Pause playback after a set time"
+            onPress={() =>
+              Alert.alert('Bedtime timer', 'Pause playback after…', [
+                { text: '30 minutes', onPress: () => SleepTimerService.start(30) },
+                { text: '60 minutes', onPress: () => SleepTimerService.start(60) },
+                { text: '90 minutes', onPress: () => SleepTimerService.start(90) },
+                { text: 'Turn off', style: 'destructive', onPress: () => SleepTimerService.cancel() },
+                { text: 'Close', style: 'cancel' },
+              ])
+            }
+          />
+          <MenuRow
+            icon={Link2}
+            label="Trakt"
+            value={`Sync ${activeProfile.name}'s history to Trakt`}
+            onPress={() => navigation.navigate('Trakt')}
+          />
+          <MenuRow
+            icon={ShieldCheck}
+            label="Admin"
+            value="Downloads on/off and other controls (PIN)"
+            onPress={() => navigation.navigate('Admin')}
+          />
+          {partyEnabled ? (
+            <MenuRow
+              icon={Users}
+              label="Join watch party"
+              value="Live rooms or a code"
+              onPress={() => navigation.navigate('JoinParty', {})}
+            />
+          ) : null}
           <HStack className="items-center rounded-lg bg-card px-4 py-4">
             <Icon as={User} className="text-foreground" />
             <VStack className="ml-3 flex-1">

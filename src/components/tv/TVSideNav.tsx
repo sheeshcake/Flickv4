@@ -21,6 +21,7 @@ import { HStack } from '@/components/ui/hstack';
 import { Focusable } from '@/src/components/Focusable';
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
+import { useAdmin } from '@/src/hooks/useAdmin';
 
 export type TVTab = 'Home' | 'Search' | 'Live' | 'Sports' | 'Downloads' | 'Settings';
 
@@ -59,6 +60,7 @@ const AnimatedVStack = Animated.createAnimatedComponent(VStack);
  */
 export const TVSideNav = forwardRef<TVSideNavHandle, TVSideNavProps>(
   function TVSideNav({ activeTab, onTabChange }, ref) {
+    const { downloadsEnabled, sportsEnabled } = useAdmin();
     const [collapsed, setCollapsed] = useState(true);
     const width = useSharedValue(COLLAPSED_WIDTH);
     const activeTabRef = useRef<React.ComponentRef<typeof Focusable>>(null);
@@ -100,7 +102,7 @@ export const TVSideNav = forwardRef<TVSideNavHandle, TVSideNavProps>(
             compact={collapsed}
           />
         </Box>
-        {TABS.map(({ key, label, icon }, index) => {
+        {TABS.filter((t) => (t.key !== 'Downloads' || downloadsEnabled) && (t.key !== 'Sports' || sportsEnabled)).map(({ key, label, icon }, index) => {
           const active = key === activeTab;
           return (
             <Focusable

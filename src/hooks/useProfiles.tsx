@@ -20,6 +20,9 @@ import {
 import {
   clearProfileData,
   loadProfiles,
+  loadStartupMode,
+  saveStartupMode,
+  type StartupMode,
   saveActiveProfileId,
   saveProfiles,
   setActiveProfile,
@@ -40,6 +43,8 @@ interface ProfilesContextValue {
   canAdd: boolean;
   /** True once the user has passed the "Who's watching?" screen this launch. */
   chosen: boolean;
+  startupMode: StartupMode;
+  setStartupMode: (mode: StartupMode) => void;
   select: (id: string) => void;
   addProfile: (draft: ProfileDraft) => Profile;
   updateProfile: (id: string, draft: ProfileDraft) => void;
@@ -54,6 +59,8 @@ const ProfilesContext = createContext<ProfilesContextValue>({
   loaded: false,
   canAdd: false,
   chosen: false,
+  startupMode: 'ask',
+  setStartupMode: () => {},
   select: () => {},
   addProfile: () => FALLBACK,
   updateProfile: () => {},
@@ -84,11 +91,13 @@ export const ProfilesProvider = ({ children }: { children: ReactNode }) => {
   const [activeId, setActiveId] = useState(MAIN_PROFILE_ID);
   const [loaded, setLoaded] = useState(false);
   const [chosen, setChosen] = useState(false);
+  const [startupMode, setStartupModeState] = useState<StartupMode>('ask');
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
 
   useEffect(() => {
-    void loadProfiles().then(({ profiles: list, activeId: id }) => {
+    void loadProfiles().then(async ({ profiles: list, activeId: id }) => {
+      setStartupModeState(await loadStartupMode());
       const active = list.find((p) => p.id === id) ?? list[0];
       setActiveProfile(active);
       setProfiles(list);
@@ -100,6 +109,11 @@ export const ProfilesProvider = ({ children }: { children: ReactNode }) => {
   const persist = useCallback((next: Profile[]) => {
     setProfiles(next);
     void saveProfiles(next);
+  }, []);
+
+  const setStartupMode = useCallback((mode: StartupMode) => {
+    setStartupModeState(mode);
+    void saveStartupMode(mode);
   }, []);
 
   const select = useCallback((id: string) => {
@@ -153,12 +167,14 @@ export const ProfilesProvider = ({ children }: { children: ReactNode }) => {
       loaded,
       canAdd: profiles.length < MAX_PROFILES,
       chosen,
+      startupMode,
+      setStartupMode,
       select,
       addProfile,
       updateProfile,
       removeProfile,
     }),
-    [profiles, activeProfile, loaded, chosen, select, addProfile, updateProfile, removeProfile],
+    [profiles, activeProfile, loaded, chosen, startupMode, setStartupMode, select, addProfile, updateProfile, removeProfile],
   );
 
   return <ProfilesContext.Provider value={value}>{children}</ProfilesContext.Provider>;

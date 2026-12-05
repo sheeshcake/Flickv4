@@ -20,6 +20,8 @@ export const PROFILE_SCOPED_KEYS = [
   'flick.partyDisplayName',
   'flick.liveTv.favorites',
   'flick.liveTv.recents',
+  'flick.watchLog',
+  'flick.trakt.tokens',
 ] as const;
 
 let activeProfileId = MAIN_PROFILE_ID;
@@ -65,4 +67,17 @@ export const clearProfileData = async (profileId: string): Promise<void> => {
   await AsyncStorage.multiRemove(
     PROFILE_SCOPED_KEYS.map((base) => scopedKey(base, profileId)),
   ).catch(() => {});
+};
+
+export type StartupMode = 'ask' | 'last';
+const STARTUP_KEY = 'flick.startupMode';
+
+/** Device-wide: ask "Who's watching?" on launch (default), or continue as the last profile. */
+export const loadStartupMode = async (): Promise<StartupMode> => {
+  const raw = await AsyncStorage.getItem(STARTUP_KEY).catch(() => null);
+  return raw === 'last' ? 'last' : 'ask';
+};
+
+export const saveStartupMode = async (mode: StartupMode): Promise<void> => {
+  await AsyncStorage.setItem(STARTUP_KEY, mode).catch(() => {});
 };

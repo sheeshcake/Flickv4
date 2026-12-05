@@ -10,6 +10,10 @@ export type RootStackParamList = {
   Splash: undefined;
   Main: undefined;
   Profiles: undefined;
+  Admin: undefined;
+  Stats: undefined;
+  MovieNight: undefined;
+  Trakt: undefined;
   Detail: { item: MediaItem };
   ViewMore: { title: string; query: CategoryQuery };
   SubtitleSettings: undefined;

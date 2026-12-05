@@ -52,8 +52,9 @@ export const SplashScreen = ({ navigation }: RootStackScreenProps<'Splash'>) => 
   const { refreshBuiltInServers } = useServers();
   const { prefetch } = useHomeData();
   const { loaded: regionLoaded } = useCatalogRegion();
-  const { profiles } = useProfiles();
-  const needsPicker = profiles.length > 1 || profiles.some((p) => p.pinHash);
+  const { activeProfile, startupMode } = useProfiles();
+  // Default: always ask who's watching. In 'last' mode only a PIN-locked profile asks.
+  const needsPicker = startupMode === 'ask' || !!activeProfile.pinHash;
   const needsPickerRef = useRef(needsPicker);
   needsPickerRef.current = needsPicker;
 

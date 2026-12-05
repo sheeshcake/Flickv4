@@ -37,6 +37,7 @@ import {
 } from '@/src/components/DownloadQualitySheet';
 import { CastSheet } from '@/src/components/CastSheet';
 import { useDownloads } from '@/src/hooks/useDownloads';
+import { useAdmin } from '@/src/hooks/useAdmin';
 import { useServers } from '@/src/hooks/useServers';
 import { useSubtitleSettings } from '@/src/hooks/useSubtitleSettings';
 import { DownloadService } from '@/src/services/DownloadService';
@@ -126,6 +127,7 @@ export const DetailScreen = ({
   const { isInList, toggle } = useMyList();
   const { servers, activeServer } = useServers();
   const { enqueue, getJobFor, resume, remove, pause } = useDownloads();
+  const { downloadsEnabled } = useAdmin();
   const { settings: subtitleSettings } = useSubtitleSettings();
 
   const { enabled: partyEnabled, room: partyRoom } = useWatchParty();
@@ -999,7 +1001,7 @@ export const DetailScreen = ({
             </Button>
           )}
 
-          {movie && !coming.comingSoon && (
+          {movie && !coming.comingSoon && downloadsEnabled && (
             <MovieDownloadButton
               status={movieJob?.status}
               progress={moviePct}
@@ -1112,7 +1114,7 @@ export const DetailScreen = ({
                   label: `${getTitle(item)} — ${ep.name}`,
                 })
               }
-              onDownloadEpisode={onDownloadEpisode}
+              onDownloadEpisode={downloadsEnabled ? onDownloadEpisode : undefined}
               downloadStatusFor={episodeDownloadStatus}
             />
           )}

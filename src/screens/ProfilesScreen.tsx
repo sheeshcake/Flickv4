@@ -23,6 +23,7 @@ import {
 } from '@/src/profiles/profileLogic';
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import type { RootStackScreenProps } from '@/src/navigation/types';
+import { useAdmin } from '@/src/hooks/useAdmin';
 
 const Avatar = ({ profile, size = 96 }: { profile: Pick<Profile, 'color' | 'avatar'>; size?: number }) => (
   <Box
@@ -234,6 +235,7 @@ const PinPrompt = ({
 
 export const ProfilesScreen = ({ navigation }: RootStackScreenProps<'Profiles'>) => {
   const insets = useSafeAreaInsets();
+  const { profileCreationEnabled } = useAdmin();
   const { profiles, activeProfile, canAdd, select, addProfile, updateProfile, removeProfile } =
     useProfiles();
   const [manage, setManage] = useState(false);
@@ -303,7 +305,7 @@ export const ProfilesScreen = ({ navigation }: RootStackScreenProps<'Profiles'>)
               </Text>
             </Focusable>
           ))}
-          {canAdd ? (
+          {canAdd && profileCreationEnabled ? (
             <Focusable
               onPress={() => setEditing('new')}
               className="items-center rounded-2xl p-2"

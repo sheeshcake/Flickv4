@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Fixtures / live scores from TheSportsDB (https://www.thesportsdb.com/).
- * The public test key "3" is rate limited; set EXPO_PUBLIC_SPORTSDB_KEY to
+ * The old public key "3" was disabled; "123" is the current test key; set EXPO_PUBLIC_SPORTSDB_KEY to
  * your own key to raise the limit.
  */
-const API_KEY = process.env.EXPO_PUBLIC_SPORTSDB_KEY?.trim() || '3';
+const API_KEY = process.env.EXPO_PUBLIC_SPORTSDB_KEY?.trim() || '123';
 const API_ROOT = `https://www.thesportsdb.com/api/v1/json/${API_KEY}`;
 const CACHE_PREFIX = 'flick.sports.events.';
 const CACHE_TTL_MS = 2 * 60 * 1000;
