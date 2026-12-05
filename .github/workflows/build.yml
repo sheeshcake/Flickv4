@@ -140,10 +140,15 @@ jobs:
           # makes this step fail; the runner image already ships the SDK.
           packages: ''
 
+      - name: Setup Gradle (dependency + build cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Assemble release APK
         working-directory: android
         env:
-          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
