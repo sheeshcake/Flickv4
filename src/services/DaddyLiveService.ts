@@ -629,7 +629,18 @@ const findM3uStreamUrl = async (channelId: string): Promise<string | null> => {
   }
 };
 
+/** Direct stream URLs for channels supplied by other features (e.g. the Live Sports playlist). */
+const externalStreams = new Map<string, string>();
+
+const registerExternalStreams = (channels: LiveChannel[]): void => {
+  for (const c of channels) {
+    if (c.streamUrl) externalStreams.set(c.id, c.streamUrl);
+  }
+};
+
 const getStream = async (channelId: string): Promise<LiveStream> => {
+  const external = externalStreams.get(channelId);
+  if (external) return { url: external, headers: {}, embedUrl: '' };
   if (channelId.startsWith(M3U_ID_PREFIX)) {
     const url = await findM3uStreamUrl(channelId);
     if (!url) {
@@ -715,4 +726,5 @@ export const DaddyLiveService = {
   getRecents,
   pushRecent,
   readCachedCatalog,
+  registerExternalStreams,
 };

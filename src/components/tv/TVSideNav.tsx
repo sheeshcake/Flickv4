@@ -3,6 +3,7 @@ import {
   Download as DownloadIcon,
   Home as HomeIcon,
   Radio as LiveIcon,
+  Trophy as SportsIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from 'lucide-react-native';
@@ -21,7 +22,7 @@ import { Focusable } from '@/src/components/Focusable';
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
 
-export type TVTab = 'Home' | 'Search' | 'Live' | 'Downloads' | 'Settings';
+export type TVTab = 'Home' | 'Search' | 'Live' | 'Sports' | 'Downloads' | 'Settings';
 
 interface TVSideNavProps {
   activeTab: TVTab;
@@ -40,6 +41,7 @@ const TABS: { key: TVTab; label: string; icon: typeof HomeIcon }[] = [
   ...(LIVE_TV_CONFIG.enabled
     ? [{ key: 'Live' as const, label: 'Live', icon: LiveIcon }]
     : []),
+  { key: 'Sports', label: 'Sports', icon: SportsIcon },
   { key: 'Downloads', label: 'Downloads', icon: DownloadIcon },
   { key: 'Settings', label: 'Settings', icon: SettingsIcon },
 ];

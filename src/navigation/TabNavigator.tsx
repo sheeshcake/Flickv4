@@ -7,6 +7,7 @@ import {
   Download as DownloadIcon,
   Home as HomeIcon,
   Radio as LiveIcon,
+  Trophy as SportsIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from 'lucide-react-native';
@@ -15,12 +16,14 @@ import { SearchScreen } from '@/src/screens/SearchScreen';
 import { SettingsScreen } from '@/src/screens/SettingsScreen';
 import { DownloadsScreen } from '@/src/screens/DownloadsScreen';
 import { LiveTvScreen } from '@/src/screens/LiveTvScreen';
+import { LiveSportsScreen } from '@/src/screens/LiveSportsScreen';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
 
 export type MainTabParamList = {
   Home: undefined;
   Search: undefined;
   Live: undefined;
+  Sports: undefined;
   Downloads: undefined;
   Settings: undefined;
 };
@@ -74,6 +77,15 @@ export const TabNavigator = () => {
           }}
         />
       ) : null}
+      <Tab.Screen
+        name="Sports"
+        component={LiveSportsScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <SportsIcon color={color} size={size} />
+          ),
+        }}
+      />
       <Tab.Screen
         name="Downloads"
         component={DownloadsScreen}
