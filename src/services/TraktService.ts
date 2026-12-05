@@ -8,6 +8,10 @@ import type { MediaItem } from '@/src/types';
  * Trakt account. Playback is "scrobbled" so finished titles land in Trakt history.
  */
 const API = 'https://api.trakt.tv';
+// Sign-in routes live on auth.trakt.tv. This app was registered without a client secret.
+const AUTH = 'https://auth.trakt.tv';
+/** Public client ID of the 2%Flick Trakt app (not a secret; shown in every sign-in URL). */
+const DEFAULT_CLIENT_ID = 'pq9dzK1HxTry_mbdqK0hUEXUQ9j_vPQ9EURyJTsLf7I';
 const APP_KEY = 'flick.trakt.app'; // device-wide Client ID / Secret
 const TOKENS_BASE = 'flick.trakt.tokens'; // per profile
 
@@ -29,7 +33,7 @@ export interface DeviceCode {
 }
 
 const envApp = (): TraktApp => ({
-  clientId: process.env.EXPO_PUBLIC_TRAKT_CLIENT_ID?.trim() ?? '',
+  clientId: process.env.EXPO_PUBLIC_TRAKT_CLIENT_ID?.trim() || DEFAULT_CLIENT_ID,
   clientSecret: process.env.EXPO_PUBLIC_TRAKT_CLIENT_SECRET?.trim() ?? '',
 });
 
@@ -81,12 +85,12 @@ export const TraktService = {
 
   async isConfigured(): Promise<boolean> {
     const app = await this.getApp();
-    return !!app.clientId && !!app.clientSecret;
+    return !!app.clientId;
   },
 
   async startDeviceLogin(): Promise<DeviceCode> {
     const app = await this.getApp();
-    const res = await fetch(`${API}/oauth/device/code`, {
+    const res = await fetch(`${AUTH}/oauth/device/code`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ client_id: app.clientId }),
@@ -110,13 +114,13 @@ export const TraktService = {
     while (Date.now() < deadline && !shouldStop()) {
       await new Promise((r) => setTimeout(r, waitMs));
       if (shouldStop()) return false;
-      const res = await fetch(`${API}/oauth/device/token`, {
+      const res = await fetch(`${AUTH}/oauth/device/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code: code.deviceCode,
           client_id: app.clientId,
-          client_secret: app.clientSecret,
+          ...(app.clientSecret ? { client_secret: app.clientSecret } : {}),
         }),
       }).catch(() => null);
       if (!res) continue;
@@ -139,13 +143,13 @@ export const TraktService = {
     const app = await this.getApp();
     const tokens = await this.getTokens();
     if (tokens) {
-      await fetch(`${API}/oauth/revoke`, {
+      await fetch(`${AUTH}/oauth/revoke`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: tokens.accessToken,
           client_id: app.clientId,
-          client_secret: app.clientSecret,
+          ...(app.clientSecret ? { client_secret: app.clientSecret } : {}),
         }),
       }).catch(() => {});
     }
@@ -158,13 +162,13 @@ export const TraktService = {
     if (Date.now() < tokens.expiresAt - 60_000) return tokens.accessToken;
     const app = await this.getApp();
     try {
-      const res = await fetch(`${API}/oauth/token`, {
+      const res = await fetch(`${AUTH}/oauth/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           refresh_token: tokens.refreshToken,
           client_id: app.clientId,
-          client_secret: app.clientSecret,
+          ...(app.clientSecret ? { client_secret: app.clientSecret } : {}),
           redirect_uri: 'urn:ietf:wg:oauth:2.0:oob',
           grant_type: 'refresh_token',
         }),
