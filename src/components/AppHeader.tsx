@@ -83,7 +83,7 @@ export const AppHeader = ({
         style={{ paddingHorizontal }}
       >
         <Animated.View style={[{ width: 64, height: 32 }, logoStyle]}>
-          <FlickLogo width={64} height={32} />
+          <FlickLogo width={116} height={32} />
         </Animated.View>
         <HStack space="sm" className="items-center">
           <AnimatedText

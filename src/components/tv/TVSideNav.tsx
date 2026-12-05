@@ -95,6 +95,7 @@ export const TVSideNav = forwardRef<TVSideNavHandle, TVSideNavProps>(
           <FlickLogo
             width={collapsed ? 40 : 80}
             height={collapsed ? 40 : 64}
+            compact={collapsed}
           />
         </Box>
         {TABS.map(({ key, label, icon }, index) => {
