@@ -257,9 +257,10 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist
+          FILES=("dist/Flick-${VERSION}.apk")
+          if [ -f "dist/Flick-${VERSION}.ipa" ]; then FILES+=("dist/Flick-${VERSION}.ipa"); fi
           gh release create "v${VERSION}" \
-            dist/Flick-"${VERSION}".apk \
-            dist/Flick-"${VERSION}".ipa \
-            --title "Flick ${VERSION}" \
+            "${FILES[@]}" \
+            --title "2%Flick ${VERSION}" \
             --generate-notes \
             --target "${{ github.sha }}"
