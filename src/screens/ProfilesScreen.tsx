@@ -24,6 +24,8 @@ import {
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import type { RootStackScreenProps } from '@/src/navigation/types';
 import { useAdmin } from '@/src/hooks/useAdmin';
+import { UpdateModal } from '@/src/components/UpdateModal';
+import { updateService } from '@/src/services/UpdateService';
 
 const Avatar = ({ profile, size = 96 }: { profile: Pick<Profile, 'color' | 'avatar'>; size?: number }) => (
   <Box
@@ -236,6 +238,7 @@ const PinPrompt = ({
 export const ProfilesScreen = ({ navigation }: RootStackScreenProps<'Profiles'>) => {
   const insets = useSafeAreaInsets();
   const { profileCreationEnabled } = useAdmin();
+  const [updaterOpen, setUpdaterOpen] = useState(false);
   const { profiles, activeProfile, canAdd, select, addProfile, updateProfile, removeProfile } =
     useProfiles();
   const [manage, setManage] = useState(false);
@@ -324,6 +327,20 @@ export const ProfilesScreen = ({ navigation }: RootStackScreenProps<'Profiles'>)
           ) : null}
         </HStack>
       </ScrollView>
+
+      <HStack space="md" className="items-center justify-center pb-4">
+        <Text size="xs" className="text-muted-foreground">
+          2%Flick v{updateService.getCurrentVersion()}
+        </Text>
+        <Focusable
+          onPress={() => setUpdaterOpen(true)}
+          className="rounded-md px-3 py-1"
+          focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
+        >
+          <Text size="xs" className="text-primary">Check for updates</Text>
+        </Focusable>
+      </HStack>
+      <UpdateModal visible={updaterOpen} onClose={() => setUpdaterOpen(false)} />
 
       {editing ? (
         <ProfileEditor

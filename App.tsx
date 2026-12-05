@@ -57,7 +57,7 @@ export default function App() {
                                     <StatusBar style="light" />
                                     <AppNavigator />
                                     <DownloadResolverHost />
-                                    <UpdateChecker />
+                                    <UpdateChecker checkOnForeground />
                                   </WatchPartyProvider>
                                 </DownloadsProvider>
                               </ContinueWatchingProvider>
