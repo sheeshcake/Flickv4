@@ -9,6 +9,7 @@ import type { MediaItem } from '@/src/types';
 export type RootStackParamList = {
   Splash: undefined;
   Main: undefined;
+  Profiles: undefined;
   Detail: { item: MediaItem };
   ViewMore: { title: string; query: CategoryQuery };
   SubtitleSettings: undefined;

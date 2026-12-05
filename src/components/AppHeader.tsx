@@ -2,6 +2,12 @@ import { HStack } from '@/components/ui/hstack';
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { FlickLogo } from '@/src/components/FlickLogo';
+import { Focusable } from '@/src/components/Focusable';
+import { useProfiles } from '@/src/hooks/useProfiles';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@/src/navigation/types';
+import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import type { ReactNode } from 'react';
 import Animated, {
   Extrapolation,
@@ -48,6 +54,8 @@ export const AppHeader = ({
   progress,
   topInset = 0,
 }: AppHeaderProps) => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { activeProfile } = useProfiles();
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: progress?.value ?? 0,
   }));
@@ -82,10 +90,19 @@ export const AppHeader = ({
         className="items-center space-between pt-3 pb-1"
         style={{ paddingHorizontal }}
       >
-        <Animated.View style={[{ width: 64, height: 32 }, logoStyle]}>
+        <Animated.View style={[{ width: 116, height: 32 }, logoStyle]}>
           <FlickLogo width={116} height={32} />
         </Animated.View>
         <HStack space="sm" className="items-center">
+          <Focusable
+            onPress={() => navigation.navigate('Profiles')}
+            className="items-center justify-center rounded-lg"
+            focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
+            hitSlop={8}
+            style={{ width: 30, height: 30, backgroundColor: activeProfile.color }}
+          >
+            <Text style={{ fontSize: 16 }}>{activeProfile.avatar}</Text>
+          </Focusable>
           <AnimatedText
             size="xs"
             className="text-muted-foreground"

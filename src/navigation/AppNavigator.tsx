@@ -16,6 +16,8 @@ import { VideoQualitySettingsScreen } from '@/src/screens/VideoQualitySettingsSc
 import { VideoAspectSettingsScreen } from '@/src/screens/VideoAspectSettingsScreen';
 import { RegionSettingsScreen } from '@/src/screens/RegionSettingsScreen';
 import { PlaybackPerformanceScreen } from '@/src/screens/PlaybackPerformanceScreen';
+import { ProfilesScreen } from '@/src/screens/ProfilesScreen';
+import { useProfiles } from '@/src/hooks/useProfiles';
 import { DisclaimerScreen } from '@/src/screens/DisclaimerScreen';
 import { CreditsScreen } from '@/src/screens/CreditsScreen';
 import { FinishedMoviesScreen } from '@/src/screens/FinishedMoviesScreen';
@@ -52,6 +54,7 @@ const navTheme = {
 };
 
 export const AppNavigator = () => {
+  const { chosen } = useProfiles();
   const [routeName, setRouteName] = useState<string | undefined>();
   const syncRoute = () => {
     if (!navigationRef.isReady()) return;
@@ -68,7 +71,7 @@ export const AppNavigator = () => {
       <PartyLinkHandler />
       <PartySessionBar routeName={routeName} />
       <Stack.Navigator
-        initialRouteName="Splash"
+        initialRouteName={chosen ? 'Main' : 'Splash'}
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
@@ -78,6 +81,11 @@ export const AppNavigator = () => {
         <Stack.Screen
           name="Splash"
           component={SplashScreen}
+          options={{ animation: 'fade' }}
+        />
+        <Stack.Screen
+          name="Profiles"
+          component={ProfilesScreen}
           options={{ animation: 'fade' }}
         />
         <Stack.Screen

@@ -16,6 +16,7 @@ import {
   Ratio,
   Server as ServerIcon,
   User,
+  UserCircle,
   Users,
 } from 'lucide-react-native';
 import { Box } from '@/components/ui/box';
@@ -28,6 +29,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { ScrollView } from '@/components/ui/scroll-view';
 import { Focusable } from '@/src/components/Focusable';
 import { useServers } from '@/src/hooks/useServers';
+import { useProfiles } from '@/src/hooks/useProfiles';
 import { useSubtitleSettings } from '@/src/hooks/useSubtitleSettings';
 import {
   getQualityLabel,
@@ -67,6 +69,7 @@ export const SettingsScreen = () => {
   const subtitleLangLabel = getLanguageLabel(subtitleSettings.defaultLanguage);
   const videoQualityLabel = getQualityLabel(videoQuality);
   const videoAspectLabel = getAspectLabel(videoAspect);
+  const { activeProfile } = useProfiles();
   const { region } = useCatalogRegion();
   const regionName = getRegionName(region);
   const [updaterOpen, setUpdaterOpen] = useState(false);
@@ -88,6 +91,12 @@ export const SettingsScreen = () => {
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
         <VStack space="sm" className="px-4">
+          <MenuRow
+            icon={UserCircle}
+            label="Switch profile"
+            value={`${activeProfile.avatar} ${activeProfile.name}`}
+            onPress={() => navigation.navigate('Profiles')}
+          />
           <MenuRow
             icon={Users}
             label="Join watch party"

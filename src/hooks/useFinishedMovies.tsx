@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import type { MediaItem } from '@/src/types';
 
 const STORAGE_KEY = 'flick.finishedMovies';
@@ -51,7 +52,7 @@ export const FinishedMoviesProvider = ({
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (raw) setEntries(JSON.parse(raw) as FinishedMovieEntry[]);
       })
@@ -63,7 +64,7 @@ export const FinishedMoviesProvider = ({
     setEntries((prev) => {
       const without = prev.filter((e) => keyFor(e.item) !== keyFor(item));
       const next = [{ item, finishedAt: Date.now() }, ...without];
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
       return next;
     });
   }, []);
@@ -71,7 +72,7 @@ export const FinishedMoviesProvider = ({
   const remove = useCallback((item: Pick<MediaItem, 'id' | 'media_type'>) => {
     setEntries((prev) => {
       const next = prev.filter((e) => keyFor(e.item) !== keyFor(item));
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
       return next;
     });
   }, []);

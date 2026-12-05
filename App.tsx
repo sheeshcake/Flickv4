@@ -8,6 +8,7 @@ import { AppNavigator } from '@/src/navigation/AppNavigator';
 import { SubtitleSettingsProvider } from '@/src/hooks/useSubtitleSettings';
 import { ContinueWatchingProvider } from '@/src/hooks/useContinueWatching';
 import { FinishedMoviesProvider } from '@/src/hooks/useFinishedMovies';
+import { ProfilesProvider, ProfileScope } from '@/src/hooks/useProfiles';
 import { ServersProvider } from '@/src/hooks/useServers';
 import { MyListProvider } from '@/src/hooks/useMyList';
 import { CatalogRegionProvider } from '@/src/hooks/useCatalogRegion';
@@ -38,6 +39,8 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <GluestackUIProvider mode="dark">
+          <ProfilesProvider>
+          <ProfileScope>
           <ServersProvider>
             <MyListProvider>
               <CatalogRegionProvider>
@@ -68,6 +71,8 @@ export default function App() {
               </CatalogRegionProvider>
             </MyListProvider>
           </ServersProvider>
+          </ProfileScope>
+          </ProfilesProvider>
         </GluestackUIProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import { FLIXQUEST_CONFIG, LIVE_TV_M3U_CONFIG } from '@/src/config/env';
 
 const TAG = '[LiveTV]';
@@ -664,7 +665,7 @@ const getStream = async (channelId: string): Promise<LiveStream> => {
 
 const getFavorites = async (): Promise<string[]> => {
   try {
-    const raw = await AsyncStorage.getItem(FAVORITES_KEY);
+    const raw = await AsyncStorage.getItem(profileKey(FAVORITES_KEY));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
@@ -673,7 +674,7 @@ const getFavorites = async (): Promise<string[]> => {
 };
 
 const setFavorites = async (ids: string[]): Promise<void> => {
-  await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+  await AsyncStorage.setItem(profileKey(FAVORITES_KEY), JSON.stringify(ids));
 };
 
 const toggleFavorite = async (channelId: string): Promise<string[]> => {
@@ -687,7 +688,7 @@ const toggleFavorite = async (channelId: string): Promise<string[]> => {
 
 const getRecents = async (): Promise<string[]> => {
   try {
-    const raw = await AsyncStorage.getItem(RECENTS_KEY);
+    const raw = await AsyncStorage.getItem(profileKey(RECENTS_KEY));
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
@@ -701,7 +702,7 @@ const pushRecent = async (channelId: string): Promise<string[]> => {
     channelId,
     ...current.filter((id) => id !== channelId),
   ].slice(0, MAX_RECENTS);
-  await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+  await AsyncStorage.setItem(profileKey(RECENTS_KEY), JSON.stringify(next));
   return next;
 };
 

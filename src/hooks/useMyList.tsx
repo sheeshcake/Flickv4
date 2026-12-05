@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import type { MediaItem } from '@/src/types';
 
 const STORAGE_KEY = 'flick.myList';
@@ -38,7 +39,7 @@ export const MyListProvider = ({ children }: { children: ReactNode }) => {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (raw) setItems(JSON.parse(raw) as MediaItem[]);
       })
@@ -58,7 +59,7 @@ export const MyListProvider = ({ children }: { children: ReactNode }) => {
       const next = exists
         ? prev.filter((i) => keyFor(i) !== keyFor(item))
         : [item, ...prev];
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
       return next;
     });
   }, []);
