@@ -21,6 +21,7 @@ import { AdminScreen } from '@/src/screens/AdminScreen';
 import { StatsScreen } from '@/src/screens/StatsScreen';
 import { MovieNightScreen } from '@/src/screens/MovieNightScreen';
 import { TraktScreen } from '@/src/screens/TraktScreen';
+import { MyTeamsScreen } from '@/src/screens/MyTeamsScreen';
 import { useProfiles } from '@/src/hooks/useProfiles';
 import { DisclaimerScreen } from '@/src/screens/DisclaimerScreen';
 import { CreditsScreen } from '@/src/screens/CreditsScreen';
@@ -94,6 +95,7 @@ export const AppNavigator = () => {
         />
         <Stack.Screen name="Admin" component={AdminScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
+        <Stack.Screen name="MyTeams" component={MyTeamsScreen} />
         <Stack.Screen name="MovieNight" component={MovieNightScreen} />
         <Stack.Screen name="Trakt" component={TraktScreen} />
         <Stack.Screen

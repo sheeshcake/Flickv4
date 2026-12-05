@@ -163,4 +163,55 @@ const getEvents = async (
   }
 };
 
-export const SportsService = { getEvents };
+export interface SportsTeam {
+  id: string;
+  name: string;
+  sport: string;
+  league: string;
+  badge?: string;
+}
+
+const getJson = async <T,>(path: string): Promise<T> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const res = await fetch(`${API_ROOT}/${path}`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Sports request failed (${res.status}).`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+const searchTeams = async (query: string): Promise<SportsTeam[]> => {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const body = await getJson<{ teams?: RawEvent[] | null }>(`searchteams.php?t=${encodeURIComponent(q)}`);
+  return (body.teams ?? [])
+    .filter((t) => t.idTeam && t.strTeam)
+    .map((t) => ({
+      id: String(t.idTeam),
+      name: String(t.strTeam),
+      sport: t.strSport ?? '',
+      league: t.strLeague ?? '',
+      badge: (t.strBadge ?? t.strTeamBadge) || undefined,
+    }));
+};
+
+/** Upcoming fixtures for a team (the API returns the next handful). */
+const nextEvents = async (teamId: string): Promise<SportsEvent[]> => {
+  const body = await getJson<{ events?: RawEvent[] | null }>(`eventsnext.php?id=${encodeURIComponent(teamId)}`);
+  const now = Date.now();
+  return (body.events ?? [])
+    .map((e) => normalizeEvent(e, now))
+    .filter((e): e is SportsEvent => e != null)
+    .sort((a, b) => (a.startsAt ?? 0) - (b.startsAt ?? 0));
+};
+
+const lookupEvent = async (eventId: string): Promise<SportsEvent | null> => {
+  const body = await getJson<{ events?: RawEvent[] | null }>(`lookupevent.php?id=${encodeURIComponent(eventId)}`);
+  const raw = body.events?.[0];
+  return raw ? normalizeEvent(raw, Date.now()) : null;
+};
+
+export const SportsService = { getEvents, searchTeams, nextEvents, lookupEvent };

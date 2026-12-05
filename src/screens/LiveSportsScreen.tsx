@@ -302,11 +302,14 @@ export const LiveSportsScreen = () => {
           <Heading size="xl" bold className="text-foreground">
             Live Sports
           </Heading>
-          <Chip
-            label={playlistUrl ? 'Playlist ✓' : 'Add playlist'}
-            active={playlistOpen}
-            onPress={() => setPlaylistOpen((v) => !v)}
-          />
+          <HStack space="sm">
+            <Chip label="⭐ My teams" active={false} onPress={() => navigation.navigate('MyTeams')} />
+            <Chip
+              label={playlistUrl ? 'Playlist ✓' : 'Add playlist'}
+              active={playlistOpen}
+              onPress={() => setPlaylistOpen((v) => !v)}
+            />
+          </HStack>
         </HStack>
 
         {playlistOpen ? (

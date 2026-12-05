@@ -21,6 +21,7 @@ export const PROFILE_SCOPED_KEYS = [
   'flick.liveTv.favorites',
   'flick.liveTv.recents',
   'flick.watchLog',
+  'flick.favTeams',
   'flick.trakt.tokens',
 ] as const;
 

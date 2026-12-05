@@ -12,6 +12,7 @@ export type RootStackParamList = {
   Profiles: undefined;
   Admin: undefined;
   Stats: undefined;
+  MyTeams: undefined;
   MovieNight: undefined;
   Trakt: undefined;
   Detail: { item: MediaItem };

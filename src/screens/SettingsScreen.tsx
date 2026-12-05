@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BarChart3,
+  Trophy,
   Clapperboard,
   Link2,
   Moon,
@@ -122,6 +123,12 @@ export const SettingsScreen = () => {
             label="Watch stats & family"
             value="Hours, streaks, badges for every profile"
             onPress={() => navigation.navigate('Stats')}
+          />
+          <MenuRow
+            icon={Trophy}
+            label="My teams & alerts"
+            value="Favorite teams, next game, reminders"
+            onPress={() => navigation.navigate('MyTeams')}
           />
           <MenuRow
             icon={Clapperboard}
