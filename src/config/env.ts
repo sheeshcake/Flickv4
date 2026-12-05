@@ -63,8 +63,8 @@ export const LIVE_TV_CONFIG = {
 } as const;
 
 export const UPDATE_CONFIG = {
-  OWNER: process.env.EXPO_PUBLIC_UPDATE_REPO_OWNER || 'sheeshcake',
-  REPO: process.env.EXPO_PUBLIC_UPDATE_REPO_NAME || 'Flickv4',
+  OWNER: process.env.EXPO_PUBLIC_UPDATE_REPO_OWNER || 'KRAN-K',
+  REPO: process.env.EXPO_PUBLIC_UPDATE_REPO_NAME || '2pctFlick',
   API_BASE_URL: 'https://api.github.com',
   /** Minimum hours between automatic update checks. */
   CHECK_INTERVAL_HOURS: 24,

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Flick",
+    "name": "2%Flick",
     "slug": "flick",
     "version": "0.0.0",
     "orientation": "default",
@@ -13,11 +13,11 @@
       "icon": "./assets/applogo/ic_launcher.png",
       "bundleIdentifier": "com.wfrdee.flick",
       "infoPlist": {
-        "NSCameraUsageDescription": "Flick uses the camera so you can join a watch-party video call.",
-        "NSMicrophoneUsageDescription": "Flick uses the microphone so you can join a watch-party video call.",
-        "NSDocumentsFolderUsageDescription": "Flick uses Documents to store and open downloaded videos.",
-        "NSDownloadsFolderUsageDescription": "Flick uses Downloads so you can save and open local files.",
-        "NSDesktopFolderUsageDescription": "Flick uses Desktop so you can open local video files.",
+        "NSCameraUsageDescription": "2%Flick uses the camera so you can join a watch-party video call.",
+        "NSMicrophoneUsageDescription": "2%Flick uses the microphone so you can join a watch-party video call.",
+        "NSDocumentsFolderUsageDescription": "2%Flick uses Documents to store and open downloaded videos.",
+        "NSDownloadsFolderUsageDescription": "2%Flick uses Downloads so you can save and open local files.",
+        "NSDesktopFolderUsageDescription": "2%Flick uses Desktop so you can open local video files.",
         "LSSupportsOpeningDocumentsInPlace": true
       }
     },
@@ -67,8 +67,8 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "Flick uses the camera so you can join a watch-party video call.",
-          "microphonePermission": "Flick uses the microphone so you can join a watch-party video call."
+          "cameraPermission": "2%Flick uses the camera so you can join a watch-party video call.",
+          "microphonePermission": "2%Flick uses the microphone so you can join a watch-party video call."
         }
       ]
     ]
