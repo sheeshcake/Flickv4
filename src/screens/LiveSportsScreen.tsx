@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView } from 'react-native';
+import { Alert, FlatList, Modal, RefreshControl, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,6 +91,8 @@ export const LiveSportsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
 
   const loadEvents = useCallback(
     async (refresh = false) => {
@@ -155,8 +157,9 @@ export const LiveSportsScreen = () => {
       try {
         const stream = await DaddyLiveService.getStream(channel.id);
         navigation.navigate('LivePlayer', { channel, channels: pool, stream });
+        setPickerOpen(false);
       } catch {
-        setError('That channel has no playable stream right now.');
+        Alert.alert('Cannot play', 'That channel has no playable stream right now. Try another one.');
       }
     },
     [navigation],
@@ -175,12 +178,47 @@ export const LiveSportsScreen = () => {
     return map;
   }, [events, channels]);
 
+  const onEventPress = useCallback(
+    (found: LiveChannel[]) => {
+      if (!playlistUrl) {
+        setPlaylistOpen(true);
+        Alert.alert(
+          'Add a playlist first',
+          'Games play from an M3U playlist link you provide. Paste it in the box at the top and tap Save playlist.',
+        );
+        return;
+      }
+      if (found.length) {
+        void playChannel(found[0], found);
+        return;
+      }
+      if (!channels.length) {
+        Alert.alert('Playlist is empty', 'No channels were found in your playlist. Check the link and try again.');
+        return;
+      }
+      setPickerQuery('');
+      setPickerOpen(true);
+    },
+    [playlistUrl, channels, playChannel],
+  );
+
+  const pickerChannels = useMemo(() => {
+    const q = pickerQuery.trim().toLowerCase();
+    const list = q ? channels.filter((c) => c.name.toLowerCase().includes(q)) : channels;
+    return list.slice(0, 200);
+  }, [channels, pickerQuery]);
+
   const renderEvent = useCallback(
     ({ item }: { item: SportsEvent }) => {
       const found = matches.get(item.id) ?? [];
       const hasScore = item.homeScore != null || item.awayScore != null;
       return (
-        <VStack className="mb-2 rounded-xl bg-card px-4 py-3" space="xs">
+        <Focusable
+          onPress={() => onEventPress(found)}
+          className="mb-2 rounded-xl"
+          focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
+        >
+        <VStack className="rounded-xl bg-card px-4 py-3" space="xs">
           <HStack className="items-center justify-between">
             <Text size="xs" className="text-muted-foreground" numberOfLines={1}>
               {item.league}
@@ -243,10 +281,18 @@ export const LiveSportsScreen = () => {
               ))}
             </HStack>
           ) : null}
+          <Text size="xs" className="pt-1 text-muted-foreground">
+            {!playlistUrl
+              ? 'Tap to add a playlist and watch'
+              : found.length
+                ? 'Tap to watch'
+                : 'No matching channel. Tap to choose one'}
+          </Text>
         </VStack>
+        </Focusable>
       );
     },
-    [matches, playChannel],
+    [matches, playChannel, onEventPress, playlistUrl],
   );
 
   return (
@@ -363,6 +409,45 @@ export const LiveSportsScreen = () => {
           }
         />
       )}
+
+      <Modal visible={pickerOpen} animationType="slide" onRequestClose={() => setPickerOpen(false)}>
+        <Box className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+          <VStack space="sm" className="px-4 pb-2 pt-3">
+            <Heading size="lg" bold className="text-foreground">Choose a channel</Heading>
+            <Input>
+              <InputField
+                placeholder="Search channels"
+                value={pickerQuery}
+                onChangeText={setPickerQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </Input>
+          </VStack>
+          <FlatList
+            data={pickerChannels}
+            keyExtractor={(c) => c.id}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}
+            renderItem={({ item }) => (
+              <Focusable
+                onPress={() => void playChannel(item, channels)}
+                className="mb-2 rounded-lg"
+                focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
+              >
+                <Box className="rounded-lg bg-card px-4 py-3">
+                  <Text className="text-foreground" numberOfLines={1}>{item.name}</Text>
+                </Box>
+              </Focusable>
+            )}
+            ListEmptyComponent={<Text className="mt-8 text-center text-muted-foreground">No channels match.</Text>}
+          />
+          <Box className="px-4 pb-4" style={{ paddingBottom: insets.bottom + 12 }}>
+            <Button variant="outline" onPress={() => setPickerOpen(false)}>
+              <ButtonText>Close</ButtonText>
+            </Button>
+          </Box>
+        </Box>
+      </Modal>
     </Box>
   );
 };

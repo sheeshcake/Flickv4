@@ -45,7 +45,7 @@ const AnimatedText = Animated.createAnimatedComponent(Text);
 // settles to its natural size (1x) once fully scrolled — the version text's
 // left padding scales by the same factor so its gap from the logo shrinks
 // in proportion instead of looking fixed while everything around it moves.
-const LOGO_SCALE_RANGE: [number, number] = [1.3, 1];
+const LOGO_SCALE_RANGE: [number, number] = [1.15, 1];
 const VERSION_PADDING_LEFT_BASE = 0; // px, matches Tailwind's `pl-2`
 
 export const AppHeader = ({
@@ -64,6 +64,7 @@ export const AppHeader = ({
     const p = progress?.value ?? 0;
     const scale = interpolate(p, [0, 1], LOGO_SCALE_RANGE, Extrapolation.CLAMP);
     return {
+      transformOrigin: 'left center',
       transform: [
         { scale },
         { translateY: interpolate(p, [0, 1], [0, -2], Extrapolation.CLAMP) },
@@ -90,7 +91,7 @@ export const AppHeader = ({
         className="items-center space-between pt-3 pb-1"
         style={{ paddingHorizontal }}
       >
-        <Animated.View style={[{ width: 116, height: 32 }, logoStyle]}>
+        <Animated.View style={[{ width: 116, height: 32, marginRight: 20 }, logoStyle]}>
           <FlickLogo width={116} height={32} />
         </Animated.View>
         <HStack space="sm" className="items-center">
