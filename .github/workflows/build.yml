@@ -130,6 +130,10 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default 'tools' package no longer exists in sdkmanager and
+          # makes this step fail; the runner image already ships the SDK.
+          packages: ''
 
       - name: Assemble release APK
         working-directory: android
