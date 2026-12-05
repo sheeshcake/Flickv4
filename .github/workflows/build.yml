@@ -99,7 +99,7 @@ jobs:
           fi
 
           CREATE_RELEASE=false
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && { [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/v2.x.x" ]; }; then
             CREATE_RELEASE=true
           elif [ "${{ github.event.inputs.create_release || 'false' }}" = "true" ]; then
             CREATE_RELEASE=true
