@@ -24,6 +24,11 @@ on:
         description: ANDROID_VERSION_CODE (must increase each APK). Empty is derived from APP_VERSION.
         required: false
         type: string
+      build_ios:
+        description: Also build the unsigned iOS IPA (off by default; slower and needs sideloading).
+        required: false
+        type: boolean
+        default: false
       create_release:
         description: Create a GitHub Release (always true on merge to v2.x.x).
         required: false
@@ -158,6 +163,8 @@ jobs:
   ios:
     name: iOS IPA
     needs: version
+    # Only when requested from a manual run; pushes build Android only.
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.build_ios == 'true'
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -229,7 +236,7 @@ jobs:
   release:
     name: GitHub Release
     needs: [version, android, ios]
-    if: needs.version.outputs.create_release == 'true'
+    if: ${{ always() && needs.version.outputs.create_release == 'true' && needs.android.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
