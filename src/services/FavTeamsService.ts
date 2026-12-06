@@ -8,7 +8,8 @@ import { Platform } from 'react-native';
 import { profileKey } from '@/src/profiles/profileStorage';
 import { loadProfiles } from '@/src/profiles/profileStorage';
 import { scopedKey } from '@/src/profiles/profileLogic';
-import { SportsService, type SportsEvent, type SportsTeam } from '@/src/services/SportsService';
+import { EspnService } from '@/src/services/EspnService';
+import type { SportsEvent } from '@/src/services/SportsService';
 
 /** Favorite teams per profile, with game reminders and live score alerts. */
 export const FAV_TEAMS_KEY = 'flick.favTeams';
@@ -16,7 +17,15 @@ const CHANNEL_ID = 'flick-sports';
 const REMIND_PREFIX = 'fav-remind-';
 const LEAD_MS = 60 * 60 * 1000;
 
-export interface FavTeam extends SportsTeam {
+export interface FavTeam {
+  /** ESPN team id. */
+  id: string;
+  name: string;
+  /** Key of the league in EspnService.LEAGUES. */
+  leagueKey: string;
+  sport: string;
+  league: string;
+  badge?: string;
   /** Notify one hour before a game. */
   remind: boolean;
   /** Pop up when the score changes (while the app is open). */
@@ -27,7 +36,7 @@ const parse = (raw: string | null): FavTeam[] => {
   if (!raw) return [];
   try {
     const list = JSON.parse(raw) as FavTeam[];
-    return Array.isArray(list) ? list.filter((t) => t && t.id && t.name) : [];
+    return Array.isArray(list) ? list.filter((t) => t && t.id && t.name && t.leagueKey) : [];
   } catch {
     return [];
   }
@@ -99,7 +108,7 @@ export const FavTeamsService = {
         for (const team of teams) {
           let events: SportsEvent[] = [];
           try {
-            events = await SportsService.nextEvents(team.id);
+            events = await EspnService.nextEvents(team.leagueKey, team.id);
           } catch {
             continue;
           }

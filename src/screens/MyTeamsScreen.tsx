@@ -1,38 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Image, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Star } from 'lucide-react-native';
+import { ArrowLeft, Check } from 'lucide-react-native';
 import { Box } from '@/components/ui/box';
 import { VStack } from '@/components/ui/vstack';
 import { HStack } from '@/components/ui/hstack';
 import { Heading } from '@/components/ui/heading';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { Input, InputField } from '@/components/ui/input';
-import { Button, ButtonText } from '@/components/ui/button';
 import { ScrollView } from '@/components/ui/scroll-view';
 import { Spinner } from '@/components/ui/spinner';
 import { Focusable } from '@/src/components/Focusable';
 import { useProfiles } from '@/src/hooks/useProfiles';
 import { FavTeamsService, type FavTeam } from '@/src/services/FavTeamsService';
 import {
-  friendlySportsError,
-  SportsService,
-  type SportsEvent,
-  type SportsTeam,
-} from '@/src/services/SportsService';
+  EspnService,
+  LEAGUES,
+  SPORT_GROUPS,
+  leagueByKey,
+  type EspnEvent,
+  type EspnTeam,
+} from '@/src/services/EspnService';
 import { TV_FOCUS_BORDER_CLASSNAME } from '@/src/utils/tv';
 import type { RootStackParamList } from '@/src/navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const when = (ev: SportsEvent): string => {
+const when = (ev: EspnEvent): string => {
   if (ev.startsAt == null) return 'Time to be announced';
   const d = new Date(ev.startsAt);
   const day = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `${day} · ${time}`;
+  return ev.state === 'live' ? `LIVE now · ${ev.status}` : `${day} · ${time}`;
 };
 
 const Toggle = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
@@ -46,24 +47,33 @@ const Toggle = ({ on, label, onPress }: { on: boolean; label: string; onPress: (
   </Focusable>
 );
 
+const Pill = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
+  <Focusable onPress={onPress} className="rounded-full" focusedClassName={TV_FOCUS_BORDER_CLASSNAME}>
+    <Box className={`rounded-full px-4 py-2 ${active ? 'bg-primary' : 'bg-card'}`}>
+      <Text bold={active} className={active ? 'text-primary-foreground' : 'text-foreground'}>{label}</Text>
+    </Box>
+  </Focusable>
+);
+
 export const MyTeamsScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const { activeProfile } = useProfiles();
   const [teams, setTeams] = useState<FavTeam[]>([]);
-  const [next, setNext] = useState<Record<string, SportsEvent | null>>({});
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SportsTeam[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [next, setNext] = useState<Record<string, EspnEvent | null>>({});
+  const [sport, setSport] = useState<string | null>(null);
+  const [leagueKey, setLeagueKey] = useState<string | null>(null);
+  const [choices, setChoices] = useState<EspnTeam[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadNext = useCallback(async (list: FavTeam[]) => {
     for (const t of list) {
       try {
-        const events = await SportsService.nextEvents(t.id);
-        setNext((prev) => ({ ...prev, [t.id]: events[0] ?? null }));
+        const events = await EspnService.nextEvents(t.leagueKey, t.id);
+        setNext((prev) => ({ ...prev, [`${t.leagueKey}:${t.id}`]: events[0] ?? null }));
       } catch {
-        setNext((prev) => ({ ...prev, [t.id]: null }));
+        setNext((prev) => ({ ...prev, [`${t.leagueKey}:${t.id}`]: null }));
       }
     }
   }, []);
@@ -75,39 +85,60 @@ export const MyTeamsScreen = () => {
     });
   }, [loadNext]);
 
+  useEffect(() => {
+    if (!leagueKey) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setChoices([]);
+    EspnService.getTeams(leagueKey)
+      .then((list) => !cancelled && setChoices(list))
+      .catch(() => !cancelled && setError('Could not load teams. Check your connection and try again.'))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [leagueKey]);
+
   const commit = useCallback(async (list: FavTeam[]) => {
     setTeams(list);
     await FavTeamsService.save(list);
     void FavTeamsService.syncReminders();
   }, []);
 
-  const search = async () => {
-    setMessage(null);
-    setSearching(true);
-    try {
-      const found = await SportsService.searchTeams(query);
-      setResults(found);
-      if (!found.length) setMessage('No teams found. Try the full team name.');
-    } catch (e) {
-      setMessage(friendlySportsError(e));
-    } finally {
-      setSearching(false);
+  const isFav = (t: EspnTeam) => teams.some((f) => f.id === t.id && f.leagueKey === t.leagueKey);
+
+  const toggleTeam = async (t: EspnTeam) => {
+    if (isFav(t)) {
+      await commit(teams.filter((f) => !(f.id === t.id && f.leagueKey === t.leagueKey)));
+      return;
     }
-  };
-
-  const add = async (team: SportsTeam) => {
-    if (teams.some((t) => t.id === team.id)) return;
     await FavTeamsService.requestPermission();
-    const fav: FavTeam = { ...team, remind: true, scoreAlerts: true };
-    const list = [...teams, fav];
-    await commit(list);
+    const league = leagueByKey(t.leagueKey);
+    const fav: FavTeam = {
+      id: t.id,
+      name: t.name,
+      leagueKey: t.leagueKey,
+      sport: league?.sport ?? '',
+      league: league?.name ?? '',
+      badge: t.badge,
+      remind: true,
+      scoreAlerts: true,
+    };
+    await commit([...teams, fav]);
     void loadNext([fav]);
-    setResults([]);
-    setQuery('');
   };
 
-  const update = (id: string, patch: Partial<FavTeam>) =>
-    void commit(teams.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const update = (key: string, patch: Partial<FavTeam>) =>
+    void commit(teams.map((t) => (`${t.leagueKey}:${t.id}` === key ? { ...t, ...patch } : t)));
+
+  const leaguesForSport = LEAGUES.filter((l) => l.sport === sport);
+
+  const pickSport = (s: string) => {
+    setSport(s);
+    const first = LEAGUES.find((l) => l.sport === s);
+    setLeagueKey(first?.key ?? null);
+  };
 
   return (
     <Box className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -126,80 +157,83 @@ export const MyTeamsScreen = () => {
       </HStack>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <VStack space="md" className="px-4">
-          <HStack space="sm" className="items-center">
-            <Box className="flex-1">
-              <Input>
-                <InputField
-                  placeholder="Find a team (e.g. Lakers, Arsenal, Chiefs)"
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={() => void search()}
-                  returnKeyType="search"
-                  autoCorrect={false}
-                />
-              </Input>
-            </Box>
-            <Button onPress={() => void search()} isDisabled={query.trim().length < 2}>
-              <ButtonText>Search</ButtonText>
-            </Button>
-          </HStack>
-          {searching ? <Spinner color="#E50914" /> : null}
-          {message ? <Text className="text-muted-foreground">{message}</Text> : null}
-          {results.slice(0, 8).map((team) => (
-            <Focusable
-              key={team.id}
-              onPress={() => void add(team)}
-              className="rounded-lg"
-              focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
-            >
-              <HStack space="md" className="items-center rounded-lg bg-card px-4 py-3">
-                <Icon as={Star} className="text-primary" />
-                <VStack className="flex-1">
-                  <Text className="text-foreground">{team.name}</Text>
-                  <Text size="xs" className="text-muted-foreground">
-                    {[team.sport, team.league].filter(Boolean).join(' · ')}
-                  </Text>
-                </VStack>
-                <Text size="sm" className="text-primary">Add</Text>
-              </HStack>
-            </Focusable>
-          ))}
-
-          {teams.length === 0 ? (
-            <Text className="text-muted-foreground">
-              Pick your favorite teams. You'll see each team's next game here, get a reminder an hour
-              before it starts, and a pop-up when the score changes while the app is open.
-            </Text>
-          ) : null}
-
           {teams.map((team) => {
-            const ev = next[team.id];
+            const key = `${team.leagueKey}:${team.id}`;
+            const ev = next[key];
             return (
-              <VStack key={team.id} space="xs" className="rounded-xl bg-card px-4 py-3">
-                <HStack className="items-center justify-between">
-                  <Text bold className="flex-1 text-foreground">{team.name}</Text>
+              <VStack key={key} space="xs" className="rounded-xl bg-card px-4 py-3">
+                <HStack space="md" className="items-center">
+                  {team.badge ? <Image source={{ uri: team.badge }} style={{ width: 36, height: 36 }} resizeMode="contain" /> : null}
+                  <VStack className="flex-1">
+                    <Text bold className="text-foreground">{team.name}</Text>
+                    <Text size="xs" className="text-muted-foreground">{team.league}</Text>
+                  </VStack>
                   <Focusable
-                    onPress={() => void commit(teams.filter((t) => t.id !== team.id))}
+                    onPress={() => void commit(teams.filter((t) => `${t.leagueKey}:${t.id}` !== key))}
                     className="rounded-md px-2 py-1"
                     focusedClassName={TV_FOCUS_BORDER_CLASSNAME}
                   >
                     <Text size="xs" className="text-muted-foreground">Remove</Text>
                   </Focusable>
                 </HStack>
-                <Text size="xs" className="text-muted-foreground">
-                  {team.league || team.sport}
-                </Text>
                 <Text className="text-foreground">
-                  {ev === undefined ? 'Loading next game…' : ev === null ? 'No upcoming game listed' : `Next: ${ev.title}`}
+                  {ev === undefined ? 'Loading next game…' : ev === null ? 'No upcoming game listed' : ev.title}
                 </Text>
                 {ev ? <Text size="sm" className="text-muted-foreground">{when(ev)}</Text> : null}
-                <Toggle on={team.remind} label="Remind me 1 hour before" onPress={() => update(team.id, { remind: !team.remind })} />
-                <Toggle on={team.scoreAlerts} label="Score pop-ups" onPress={() => update(team.id, { scoreAlerts: !team.scoreAlerts })} />
+                <Toggle on={team.remind} label="Remind me 1 hour before" onPress={() => update(key, { remind: !team.remind })} />
+                <Toggle on={team.scoreAlerts} label="Score pop-ups" onPress={() => update(key, { scoreAlerts: !team.scoreAlerts })} />
               </VStack>
             );
           })}
+
+          <Heading size="md" bold className="mt-2 text-foreground">
+            {teams.length ? 'Add another team' : 'Pick your sport'}
+          </Heading>
+          <HStack space="sm" className="flex-wrap">
+            {SPORT_GROUPS.map((g) => (
+              <Pill key={g.sport} label={`${g.emoji} ${g.sport}`} active={sport === g.sport} onPress={() => pickSport(g.sport)} />
+            ))}
+          </HStack>
+
+          {sport && leaguesForSport.length > 1 ? (
+            <HStack space="sm" className="flex-wrap">
+              {leaguesForSport.map((l) => (
+                <Pill key={l.key} label={l.name} active={leagueKey === l.key} onPress={() => setLeagueKey(l.key)} />
+              ))}
+            </HStack>
+          ) : null}
+
+          {loading ? <Spinner color="#E50914" /> : null}
+          {error ? <Text className="text-muted-foreground">{error}</Text> : null}
+
+          {choices.length ? (
+            <HStack className="flex-wrap" style={{ gap: 10 }}>
+              {choices.map((t) => {
+                const on = isFav(t);
+                return (
+                  <Pressable
+                    key={t.id}
+                    onPress={() => void toggleTeam(t)}
+                    style={{ width: '31%' }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.name}
+                  >
+                    <VStack
+                      className={`items-center rounded-xl px-2 py-3 ${on ? 'border border-primary bg-card' : 'bg-card'}`}
+                      space="xs"
+                    >
+                      {t.badge ? <Image source={{ uri: t.badge }} style={{ width: 48, height: 48 }} resizeMode="contain" /> : <Box style={{ width: 48, height: 48 }} />}
+                      <Text size="xs" bold={on} numberOfLines={2} className="text-center text-foreground">{t.name}</Text>
+                      {on ? <Icon as={Check} size="sm" className="text-primary" /> : null}
+                    </VStack>
+                  </Pressable>
+                );
+              })}
+            </HStack>
+          ) : null}
+
           <Text size="xs" className="text-muted-foreground">
-            Score pop-ups appear while 2%Flick is open. Reminders arrive even when it is closed.
+            Tap a team to add or remove it. Score pop-ups appear while 2%Flick is open. Reminders arrive even when it is closed.
           </Text>
         </VStack>
       </ScrollView>

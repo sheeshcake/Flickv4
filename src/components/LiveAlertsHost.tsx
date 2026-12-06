@@ -4,12 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { useProfiles } from '@/src/hooks/useProfiles';
-import { FavTeamsService, type FavTeam } from '@/src/services/FavTeamsService';
-import { SportsService, type SportsEvent } from '@/src/services/SportsService';
+import { FavTeamsService } from '@/src/services/FavTeamsService';
+import { EspnService, type EspnEvent } from '@/src/services/EspnService';
 
 const POLL_MS = 60_000;
-const BEFORE_MS = 10 * 60_000;
-const AFTER_MS = 4 * 3600_000;
 
 /**
  * While the app is open: reschedules game reminders once, and watches the
@@ -21,7 +19,6 @@ export const LiveAlertsHost = () => {
   const { activeProfile } = useProfiles();
   const [banner, setBanner] = useState<string | null>(null);
   const lastScore = useRef(new Map<string, string>());
-  const fixtures = useRef(new Map<string, { at: number; events: SportsEvent[] }>());
 
   useEffect(() => {
     void FavTeamsService.syncReminders();
@@ -36,47 +33,34 @@ export const LiveAlertsHost = () => {
   useEffect(() => {
     let stopped = false;
 
-    const nextFor = async (team: FavTeam): Promise<SportsEvent[]> => {
-      const hit = fixtures.current.get(team.id);
-      if (hit && Date.now() - hit.at < 10 * 60_000) return hit.events;
-      try {
-        const events = await SportsService.nextEvents(team.id);
-        fixtures.current.set(team.id, { at: Date.now(), events });
-        return events;
-      } catch {
-        return hit?.events ?? [];
-      }
-    };
-
     const tick = async () => {
       if (stopped || AppState.currentState !== 'active') return;
       const teams = (await FavTeamsService.load()).filter((t) => t.scoreAlerts);
       if (!teams.length) return;
-      const now = Date.now();
-      const watch = new Map<string, SportsEvent>();
-      for (const team of teams) {
-        for (const ev of await nextFor(team)) {
-          if (ev.startsAt != null && ev.startsAt - BEFORE_MS <= now && now - ev.startsAt <= AFTER_MS) {
-            watch.set(ev.id, ev);
-          }
-        }
+      const byLeague = new Map<string, Set<string>>();
+      for (const t of teams) {
+        const set = byLeague.get(t.leagueKey) ?? new Set<string>();
+        set.add(t.id);
+        byLeague.set(t.leagueKey, set);
       }
-      for (const id of watch.keys()) {
-        let ev: SportsEvent | null = null;
+      for (const [leagueKey, ids] of byLeague) {
+        let games: EspnEvent[] = [];
         try {
-          ev = await SportsService.lookupEvent(id);
+          games = await EspnService.scoreboard(leagueKey);
         } catch {
           continue;
         }
-        if (!ev || stopped) continue;
-        const key = `${ev.homeScore ?? '-'}:${ev.awayScore ?? '-'}`;
-        const prev = lastScore.current.get(ev.id);
-        lastScore.current.set(ev.id, key);
-        if (prev === undefined || prev === key) continue;
-        if (ev.homeScore == null && ev.awayScore == null) continue;
-        const text = `${ev.home ?? ''} ${ev.homeScore ?? 0} – ${ev.awayScore ?? 0} ${ev.away ?? ''}`.trim();
-        setBanner(`Score update: ${text}`);
-        void FavTeamsService.notifyNow(`fav-score-${ev.id}`, 'Score update', `${text}${ev.league ? ` · ${ev.league}` : ''}`);
+        if (stopped) return;
+        for (const ev of games) {
+          if (ev.state !== 'live' || !ev.teamIds.some((id) => ids.has(id))) continue;
+          const key = `${ev.homeScore ?? '-'}:${ev.awayScore ?? '-'}`;
+          const prev = lastScore.current.get(ev.id);
+          lastScore.current.set(ev.id, key);
+          if (prev === undefined || prev === key) continue;
+          const text = `${ev.home ?? ''} ${ev.homeScore ?? 0} – ${ev.awayScore ?? 0} ${ev.away ?? ''}`.trim();
+          setBanner(`Score update: ${text}`);
+          void FavTeamsService.notifyNow(`fav-score-${ev.id}`, 'Score update', `${text}${ev.league ? ` · ${ev.league}` : ''}`);
+        }
       }
     };
 
