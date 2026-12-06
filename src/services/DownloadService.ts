@@ -23,6 +23,7 @@ import {
 } from './DownloadNotifier';
 import { serveLocalHls, stopLocalHlsServer } from './LocalDownloadServer';
 import { WyzieService } from './WyzieService';
+import { AdminService } from '@/src/services/AdminService';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -467,6 +468,9 @@ class DownloadServiceImpl {
   // -------------------------------------------------------------------------
 
   async enqueue(item: MediaItem, opts: EnqueueOptions): Promise<DownloadJob> {
+    if (!AdminService.isDownloadsEnabled()) {
+      throw new Error('Downloads are turned off by the admin.');
+    }
     await this.hydrate();
     if (!this.resolver) {
       throw new Error(

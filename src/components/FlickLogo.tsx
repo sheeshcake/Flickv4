@@ -1,7 +1,9 @@
 import Svg, { Path } from 'react-native-svg';
+import { PREFIX_STROKES, PREFIX_W } from '@/src/components/logo/prefixGlyphs';
 
 /** Paths from `assets/images/logo-full.svg`. RN `Image` cannot paint SVG. */
-export const FLICK_LOGO_VB_W = 1704;
+export const FLICK_LOGO_VB_W = 1704 + PREFIX_W;
+export const FLICK_LOGO_VB_MIN_X = -PREFIX_W;
 export const FLICK_LOGO_VB_H = 789;
 const FILL = '#E50914';
 
@@ -16,17 +18,32 @@ const PATHS = [
 interface FlickLogoProps {
   width: number;
   height: number;
+  /** Show only the "2%" mark (for tiny spaces like a collapsed side nav). */
+  compact?: boolean;
 }
 
-export const FlickLogo = ({ width, height }: FlickLogoProps) => (
+export const FlickLogo = ({ width, height, compact = false }: FlickLogoProps) => (
   <Svg
     width={width}
     height={height}
-    viewBox={`0 0 ${FLICK_LOGO_VB_W} ${FLICK_LOGO_VB_H}`}
-    accessibilityLabel="Flick"
+    viewBox={
+      compact
+        ? `${-PREFIX_W} 0 ${PREFIX_W} ${FLICK_LOGO_VB_H}`
+        : `${FLICK_LOGO_VB_MIN_X} 0 ${FLICK_LOGO_VB_W} ${FLICK_LOGO_VB_H}`
+    }
+    accessibilityLabel="2%Flick"
   >
-    {PATHS.map((d) => (
-      <Path key={d.slice(0, 24)} d={d} fill={FILL} />
+    {PREFIX_STROKES.map((s) => (
+      <Path
+        key={s.d}
+        d={s.d}
+        stroke={FILL}
+        strokeWidth={s.width}
+        strokeLinejoin="miter"
+        fill="none"
+      />
     ))}
+    {!compact &&
+      PATHS.map((d) => <Path key={d.slice(0, 24)} d={d} fill={FILL} />)}
   </Svg>
 );

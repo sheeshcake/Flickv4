@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import type { EnumValues, ResizeMode as VideoResizeMode } from 'react-native-video';
 
 const STORAGE_KEY = 'flick.videoAspect';
@@ -72,7 +73,7 @@ export const VideoAspectProvider = ({ children }: { children: ReactNode }) => {
   const [aspect, setState] = useState<VideoAspect>(DEFAULT_ASPECT);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (raw && isKnownAspect(raw)) setState(raw);
       })
@@ -81,7 +82,7 @@ export const VideoAspectProvider = ({ children }: { children: ReactNode }) => {
 
   const setAspect = useCallback((next: VideoAspect) => {
     setState(next);
-    AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
+    AsyncStorage.setItem(profileKey(STORAGE_KEY), next).catch(() => {});
   }, []);
 
   const value = useMemo(() => ({ aspect, setAspect }), [aspect, setAspect]);

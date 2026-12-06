@@ -13,12 +13,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Mask, Path, Rect } from 'react-native-svg';
+import { PREFIX_STROKES, PREFIX_W } from '@/src/components/logo/prefixGlyphs';
 
 /** Paths copied from `assets/images/logo-full.svg` (FLICK wordmark). */
-export const LOGO_VB_W = 1704;
+export const LOGO_VB_MIN_X = -PREFIX_W; // "2%" prefix lives left of the F
+export const LOGO_VB_W = 1704 + PREFIX_W;
 export const LOGO_VB_H = 789;
-export const LOGO_WIDTH_RATIO = 0.35;
-export const LOGO_MAX_WIDTH = 320;
+export const LOGO_WIDTH_RATIO = 0.55;
+export const LOGO_MAX_WIDTH = 480;
 
 const F_PATH =
   'M332.408 0.5V113.857H126.586V331.953H288.06V445.311H126.586V761.917L126.176 761.992L66.0957 772.99L1.1123 787.987L0.5 788.129V0.5H332.408Z';
@@ -53,6 +55,8 @@ type Brush = {
   length: number;
   startMs: number;
   linecap?: 'butt' | 'round';
+  /** Draw the stroke in this color (prefix glyphs); masks use white. */
+  color?: string;
 };
 
 type Letter = {
@@ -122,7 +126,7 @@ const letterEndMs = (letter: Letter) => {
 const F_MIN_X = 0.5;
 const F_MAX_X = 332.408;
 const F_CENTER_X = (F_MIN_X + F_MAX_X) / 2;
-const VB_CENTER_X = LOGO_VB_W / 2;
+const VB_CENTER_X = LOGO_VB_MIN_X + LOGO_VB_W / 2;
 const F_OFFSET_VB = F_CENTER_X - VB_CENTER_X;
 
 const F_STEM_X = (0.5 + 126.586) / 2;
@@ -183,10 +187,20 @@ const SLIDE_END_MS = ZOOM_END_MS + SLIDE_MS;
 /** Loading copy waits until the camera has pulled back with F still centered. */
 export const WORD_REVEAL_MS = ZOOM_END_MS;
 
+const PREFIX_BRUSHES: Brush[] = PREFIX_STROKES.map((stroke, i) => ({
+  d: stroke.d,
+  width: stroke.width,
+  length: stroke.length,
+  startMs: ZOOM_END_MS + i * STAGGER_MS,
+  color: FILL,
+}));
+const PREFIX_END_MS =
+  PREFIX_BRUSHES[PREFIX_BRUSHES.length - 1].startMs + STROKE_MS;
+
 const L_LETTER = packLetter(
   'flick-l',
   L_PATH,
-  ZOOM_END_MS,
+  PREFIX_END_MS,
   [
     vLine(L_STEM_X, 0.5, 725.556, 124),
     dLine(L_STEM_X, (586.475 + 725.556) / 2, 684, (576.975 + 693.45) / 2, 130),
@@ -263,8 +277,9 @@ const StrokeBrush = ({
   return (
     <AnimatedPath
       d={brush.d}
-      stroke="#FFFFFF"
+      stroke={brush.color ?? '#FFFFFF'}
       strokeWidth={brush.width}
+      strokeLinejoin="miter"
       strokeLinecap={brush.linecap ?? 'butt'}
       strokeDasharray={brush.length}
       fill="none"
@@ -357,16 +372,37 @@ export const FlickSwoopLogo = memo(function FlickSwoopLogo({ onDrawEnd }: FlickS
   return (
     <Animated.View
       accessible
-      accessibilityLabel="Flick"
+      accessibilityLabel="2%Flick"
       pointerEvents="none"
       collapsable={false}
       style={[{ width, height, overflow: 'visible' }, zoomStyle]}
     >
-      <Svg width={width} height={height} viewBox={`0 0 ${LOGO_VB_W} ${LOGO_VB_H}`}>
+      <Svg
+        width={width}
+        height={height}
+        viewBox={`${LOGO_VB_MIN_X} 0 ${LOGO_VB_W} ${LOGO_VB_H}`}
+      >
         {settled ? (
-          STATIC_PATHS.map((d) => <Path key={d.slice(0, 24)} d={d} fill={FILL} />)
+          <>
+            {PREFIX_STROKES.map((stroke) => (
+              <Path
+                key={stroke.d}
+                d={stroke.d}
+                stroke={FILL}
+                strokeWidth={stroke.width}
+                strokeLinejoin="miter"
+                fill="none"
+              />
+            ))}
+            {STATIC_PATHS.map((d) => (
+              <Path key={d.slice(0, 24)} d={d} fill={FILL} />
+            ))}
+          </>
         ) : (
           <>
+            {PREFIX_BRUSHES.map((brush) => (
+              <StrokeBrush key={brush.d} brush={brush} progress={progress} />
+            ))}
             <Defs>
               {LETTERS.map((letter) => (
                 <Mask

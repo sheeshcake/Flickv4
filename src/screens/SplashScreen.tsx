@@ -12,6 +12,7 @@ import {
 } from '@/src/components/splash/FlickSwoopLogo';
 import loadingMessages from '@/src/constants/loadingMessages.json';
 import { useServers } from '@/src/hooks/useServers';
+import { useProfiles } from '@/src/hooks/useProfiles';
 import { useHomeData } from '@/src/hooks/useHomeData';
 import { useCatalogRegion } from '@/src/hooks/useCatalogRegion';
 import type { RootStackScreenProps } from '@/src/navigation/types';
@@ -51,6 +52,11 @@ export const SplashScreen = ({ navigation }: RootStackScreenProps<'Splash'>) => 
   const { refreshBuiltInServers } = useServers();
   const { prefetch } = useHomeData();
   const { loaded: regionLoaded } = useCatalogRegion();
+  const { activeProfile, startupMode } = useProfiles();
+  // Default: always ask who's watching. In 'last' mode only a PIN-locked profile asks.
+  const needsPicker = startupMode === 'ask' || !!activeProfile.pinHash;
+  const needsPickerRef = useRef(needsPicker);
+  needsPickerRef.current = needsPicker;
 
   const [updaterOpen, setUpdaterOpen] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -65,7 +71,8 @@ export const SplashScreen = ({ navigation }: RootStackScreenProps<'Splash'>) => 
   const goMain = useCallback(() => {
     if (didNavigateRef.current) return;
     didNavigateRef.current = true;
-    navigation.replace('Main');
+    // One profile without a PIN skips "Who's watching?".
+    navigation.replace(needsPickerRef.current ? 'Profiles' : 'Main');
   }, [navigation]);
 
   const maybeExit = useCallback(() => {

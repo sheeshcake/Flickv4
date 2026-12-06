@@ -8,6 +8,7 @@ import { AppNavigator } from '@/src/navigation/AppNavigator';
 import { SubtitleSettingsProvider } from '@/src/hooks/useSubtitleSettings';
 import { ContinueWatchingProvider } from '@/src/hooks/useContinueWatching';
 import { FinishedMoviesProvider } from '@/src/hooks/useFinishedMovies';
+import { ProfilesProvider, ProfileScope } from '@/src/hooks/useProfiles';
 import { ServersProvider } from '@/src/hooks/useServers';
 import { MyListProvider } from '@/src/hooks/useMyList';
 import { CatalogRegionProvider } from '@/src/hooks/useCatalogRegion';
@@ -20,6 +21,7 @@ import { DownloadsProvider } from '@/src/hooks/useDownloads';
 import { WatchPartyProvider } from '@/src/hooks/useWatchParty';
 import { DownloadResolverHost } from '@/src/components/DownloadResolverHost';
 import { UpdateChecker } from '@/src/components/UpdateChecker';
+import { LiveAlertsHost } from '@/src/components/LiveAlertsHost';
 import { lockPortrait } from '@/src/utils/orientation';
 import { bootstrapDownloadPermissions } from '@/src/utils/downloadPermissions';
 import '@/global.css';
@@ -38,6 +40,8 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <GluestackUIProvider mode="dark">
+          <ProfilesProvider>
+          <ProfileScope>
           <ServersProvider>
             <MyListProvider>
               <CatalogRegionProvider>
@@ -54,7 +58,8 @@ export default function App() {
                                     <StatusBar style="light" />
                                     <AppNavigator />
                                     <DownloadResolverHost />
-                                    <UpdateChecker />
+                                    <UpdateChecker checkOnForeground />
+                                    <LiveAlertsHost />
                                   </WatchPartyProvider>
                                 </DownloadsProvider>
                               </ContinueWatchingProvider>
@@ -68,6 +73,8 @@ export default function App() {
               </CatalogRegionProvider>
             </MyListProvider>
           </ServersProvider>
+          </ProfileScope>
+          </ProfilesProvider>
         </GluestackUIProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

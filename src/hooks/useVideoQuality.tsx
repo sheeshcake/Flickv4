@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import type { Variant } from '@/src/utils/hlsVariants';
 
 const STORAGE_KEY = 'flick.videoQuality';
@@ -77,7 +78,7 @@ export const VideoQualityProvider = ({ children }: { children: ReactNode }) => {
   const [preference, setPref] = useState<QualityPreference>(DEFAULT_PREFERENCE);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (!raw) return;
         const isKnown = QUALITY_PREFERENCES.some((p) => p.value === raw);
@@ -88,7 +89,7 @@ export const VideoQualityProvider = ({ children }: { children: ReactNode }) => {
 
   const setPreference = useCallback((next: QualityPreference) => {
     setPref(next);
-    AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
+    AsyncStorage.setItem(profileKey(STORAGE_KEY), next).catch(() => {});
   }, []);
 
   const pickInitial = useCallback(

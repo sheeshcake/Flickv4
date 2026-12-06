@@ -24,6 +24,11 @@ on:
         description: ANDROID_VERSION_CODE (must increase each APK). Empty is derived from APP_VERSION.
         required: false
         type: string
+      build_ios:
+        description: Also build the unsigned iOS IPA (off by default; slower and needs sideloading).
+        required: false
+        type: boolean
+        default: false
       create_release:
         description: Create a GitHub Release (always true on merge to v2.x.x).
         required: false
@@ -94,7 +99,7 @@ jobs:
           fi
 
           CREATE_RELEASE=false
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && { [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/v2.x.x" ]; }; then
             CREATE_RELEASE=true
           elif [ "${{ github.event.inputs.create_release || 'false' }}" = "true" ]; then
             CREATE_RELEASE=true
@@ -130,11 +135,20 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default 'tools' package no longer exists in sdkmanager and
+          # makes this step fail; the runner image already ships the SDK.
+          packages: ''
+
+      - name: Setup Gradle (dependency + build cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Assemble release APK
         working-directory: android
         env:
-          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
@@ -154,6 +168,8 @@ jobs:
   ios:
     name: iOS IPA
     needs: version
+    # Only when requested from a manual run; pushes build Android only.
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.build_ios == 'true'
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -225,7 +241,7 @@ jobs:
   release:
     name: GitHub Release
     needs: [version, android, ios]
-    if: needs.version.outputs.create_release == 'true'
+    if: ${{ always() && needs.version.outputs.create_release == 'true' && needs.android.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -246,9 +262,10 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist
+          FILES=("dist/Flick-${VERSION}.apk")
+          if [ -f "dist/Flick-${VERSION}.ipa" ]; then FILES+=("dist/Flick-${VERSION}.ipa"); fi
           gh release create "v${VERSION}" \
-            dist/Flick-"${VERSION}".apk \
-            dist/Flick-"${VERSION}".ipa \
-            --title "Flick ${VERSION}" \
+            "${FILES[@]}" \
+            --title "2%Flick ${VERSION}" \
             --generate-notes \
             --target "${{ github.sha }}"

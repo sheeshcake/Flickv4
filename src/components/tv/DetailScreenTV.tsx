@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useAdmin } from '@/src/hooks/useAdmin';
 import {
   ImageBackground,
   useWindowDimensions,
@@ -141,6 +142,7 @@ export const DetailScreenTV = ({
   onLoadMoreSimilar,
   onPressSimilar,
 }: DetailScreenTVProps) => {
+  const { downloadsEnabled } = useAdmin();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const heroHeight = height * 0.5;
@@ -267,7 +269,7 @@ export const DetailScreenTV = ({
               </Button>
             )}
 
-            {movie && !coming.comingSoon && (
+            {movie && !coming.comingSoon && downloadsEnabled && (
               <Box style={{ width: 260 }}>
                 <MovieDownloadButton
                   status={movieJob?.status}
@@ -365,7 +367,7 @@ export const DetailScreenTV = ({
                   label: `${getTitle(item)} — ${ep.name}`,
                 })
               }
-              onDownloadEpisode={onDownloadEpisode}
+              onDownloadEpisode={downloadsEnabled ? onDownloadEpisode : undefined}
               downloadStatusFor={episodeDownloadStatus}
             />
           )}

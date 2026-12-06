@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 
 const STORAGE_KEY = 'flick.subtitleSettings';
 
@@ -80,7 +81,7 @@ export const SubtitleSettingsProvider = ({
   );
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (!raw) return;
         const parsed = JSON.parse(raw) as Partial<SubtitleSettings>;
@@ -91,7 +92,7 @@ export const SubtitleSettingsProvider = ({
 
   const persist = useCallback((next: SubtitleSettings) => {
     setSettings(next);
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
   }, []);
 
   const update = useCallback(

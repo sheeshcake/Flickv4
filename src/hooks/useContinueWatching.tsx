@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { profileKey } from '@/src/profiles/profileStorage';
 import { useFinishedMovies } from '@/src/hooks/useFinishedMovies';
 import type { MediaItem } from '@/src/types';
 
@@ -87,7 +88,7 @@ export const ContinueWatchingProvider = ({
   const { markFinished } = useFinishedMovies();
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(profileKey(STORAGE_KEY))
       .then((raw) => {
         if (!raw) return;
         const parsed = JSON.parse(raw) as ContinueWatchingEntry[];
@@ -110,7 +111,7 @@ export const ContinueWatchingProvider = ({
         // don't repeat the migration on every launch.
         if (collapsed.length !== parsed.length) {
           AsyncStorage.setItem(
-            STORAGE_KEY,
+            profileKey(STORAGE_KEY),
             JSON.stringify(collapsed),
           ).catch(() => {});
         }
@@ -140,7 +141,7 @@ export const ContinueWatchingProvider = ({
           const next = prev.filter(
             (e) => keyFor(e.item, e.season, e.episode) !== k,
           );
-          AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(
+          AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(
             () => {},
           );
           return next;
@@ -160,7 +161,7 @@ export const ContinueWatchingProvider = ({
         const next = [nextEntry, ...without]
           .sort((a, b) => b.updatedAt - a.updatedAt)
           .slice(0, 20);
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
         return next;
       });
     },
@@ -188,7 +189,7 @@ export const ContinueWatchingProvider = ({
         ]
           .sort((a, b) => b.updatedAt - a.updatedAt)
           .slice(0, 20);
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
         return next;
       });
     },
@@ -206,7 +207,7 @@ export const ContinueWatchingProvider = ({
         const next = prev.filter(
           (e) => keyFor(e.item, e.season, e.episode) !== k,
         );
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(profileKey(STORAGE_KEY), JSON.stringify(next)).catch(() => {});
         return next;
       });
     },

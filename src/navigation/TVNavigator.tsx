@@ -7,6 +7,7 @@ import { SearchScreen } from '@/src/screens/SearchScreen';
 import { SettingsScreen } from '@/src/screens/SettingsScreen';
 import { DownloadsScreen } from '@/src/screens/DownloadsScreen';
 import { LiveTvScreen } from '@/src/screens/LiveTvScreen';
+import { LiveSportsScreen } from '@/src/screens/LiveSportsScreen';
 
 /**
  * TV shell: a persistent left rail plus the active content area.
@@ -23,6 +24,7 @@ export const TVNavigator = () => {
         {activeTab === 'Home' && <HomeScreen sidebarRef={sideNavRef} />}
         {activeTab === 'Search' && <SearchScreen />}
         {activeTab === 'Live' && <LiveTvScreen />}
+        {activeTab === 'Sports' && <LiveSportsScreen />}
         {activeTab === 'Downloads' && <DownloadsScreen />}
         {activeTab === 'Settings' && <SettingsScreen />}
       </Box>

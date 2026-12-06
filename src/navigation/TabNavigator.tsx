@@ -7,6 +7,8 @@ import {
   Download as DownloadIcon,
   Home as HomeIcon,
   Radio as LiveIcon,
+  Trophy as SportsIcon,
+  MonitorPlay as SportsPlusIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from 'lucide-react-native';
@@ -15,12 +17,17 @@ import { SearchScreen } from '@/src/screens/SearchScreen';
 import { SettingsScreen } from '@/src/screens/SettingsScreen';
 import { DownloadsScreen } from '@/src/screens/DownloadsScreen';
 import { LiveTvScreen } from '@/src/screens/LiveTvScreen';
+import { LiveSportsScreen } from '@/src/screens/LiveSportsScreen';
+import { SportsPlusScreen } from '@/src/screens/SportsPlusScreen';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
+import { useAdmin } from '@/src/hooks/useAdmin';
 
 export type MainTabParamList = {
   Home: undefined;
   Search: undefined;
   Live: undefined;
+  Sports: undefined;
+  SportsPlus: undefined;
   Downloads: undefined;
   Settings: undefined;
 };
@@ -28,6 +35,7 @@ export type MainTabParamList = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const TabNavigator = () => {
+  const { downloadsEnabled, sportsEnabled } = useAdmin();
   return (
     <Tab.Navigator
       tabBar={(props) => (
@@ -74,15 +82,40 @@ export const TabNavigator = () => {
           }}
         />
       ) : null}
-      <Tab.Screen
-        name="Downloads"
-        component={DownloadsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <DownloadIcon color={color} size={size} />
-          ),
-        }}
-      />
+      {sportsEnabled ? (
+        <>
+          <Tab.Screen
+            name="Sports"
+            component={LiveSportsScreen}
+            options={{
+              tabBarIcon: ({ color, size }) => (
+                <SportsIcon color={color} size={size} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="SportsPlus"
+            component={SportsPlusScreen}
+            options={{
+              tabBarLabel: 'Sports+',
+              tabBarIcon: ({ color, size }) => (
+                <SportsPlusIcon color={color} size={size} />
+              ),
+            }}
+          />
+        </>
+      ) : null}
+      {downloadsEnabled ? (
+        <Tab.Screen
+          name="Downloads"
+          component={DownloadsScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <DownloadIcon color={color} size={size} />
+            ),
+          }}
+        />
+      ) : null}
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}

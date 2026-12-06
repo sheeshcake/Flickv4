@@ -11,6 +11,9 @@ import { DEFAULT_SCRAPER_TIMEOUT_SECONDS } from '@/src/hooks/useServers';
 export interface ExtractedStream {
   videoUrl: string;
   isWebM: boolean;
+  format?: 'hls' | 'dash' | 'mp4' | 'webm' | 'mkv';
+  quality?: string;
+  sourceUrl?: string;
 }
 
 interface WebViewScraperProps {
@@ -63,12 +66,17 @@ interface WebViewScraperProps {
    * is off; debug leaves the page alone so you can tap yourself.
    */
   autoTap?: boolean;
+  /** Report all unique candidates until timeout; defaults to legacy one-shot behavior. */
+  multiStream?: boolean;
 }
 
 interface MessageData {
   type: string;
   responseURL?: string;
   isWebM?: boolean;
+  format?: 'hls' | 'dash' | 'mp4' | 'webm' | 'mkv';
+  quality?: string;
+  sourceUrl?: string;
   message?: string;
   frame?: string;
 }
@@ -105,6 +113,7 @@ const buildInjectedJavaScript = (
   timeoutMs: number,
   muted: boolean,
   autoTap: boolean,
+  multiStream: boolean,
 ) => `
 (function() {
   function post(p) {
@@ -118,7 +127,57 @@ const buildInjectedJavaScript = (
   var VIDEO_HINT_RE = /m3u8|mpegurl|\\.mpd($|\\?)/i;
   var SKIP_RE = /\\.(jpe?g|png|gif|webp|svg|ico|css|woff2?|js|vtt|srt)($|\\?)/i;
   var SKIP_HOST_RE = /image\\.tmdb\\.org|wsrv\\.nl|googletagmanager|doubleclick|adsystem|google-analytics|clarity\\.ms|yandex/i;
-  function isStreamFound() { return !!window.__flickStreamFound; }
+  var MULTI_STREAM = ${multiStream ? 'true' : 'false'};
+  var reportedUrls = window.__flickMultiReported || (window.__flickMultiReported = {});
+  var parsedHlsMasters = window.__flickParsedHlsMasters || (window.__flickParsedHlsMasters = {});
+  function isStreamFound() {
+    return !MULTI_STREAM && !!window.__flickStreamFound;
+  }
+
+  function formatForUrl(url) {
+    var clean = String(url || '').split(/[?#]/)[0].toLowerCase();
+    if (/\\.m3u8$/.test(clean) || /mpegurl/i.test(url)) return 'hls';
+    if (/\\.mpd$/.test(clean)) return 'dash';
+    if (/\\.webm$/.test(clean)) return 'webm';
+    if (/\\.mkv$/.test(clean)) return 'mkv';
+    if (/\\.mp4$/.test(clean)) return 'mp4';
+    return '';
+  }
+
+  function parseHlsMaster(url) {
+    if (!MULTI_STREAM || !url || parsedHlsMasters[url]) return;
+    parsedHlsMasters[url] = true;
+    try {
+      fetch(url).then(function(response) {
+        if (!response || !response.ok) return '';
+        return response.text();
+      }).then(function(body) {
+        if (!body || body.indexOf('#EXTM3U') !== 0) return;
+        var lines = body.split(/\\r?\\n/);
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (line.indexOf('#EXT-X-STREAM-INF:') !== 0) continue;
+          var attrs = line.substring(line.indexOf(':') + 1);
+          var resolution = attrs.match(/RESOLUTION=\\d+x(\\d+)/i);
+          var bandwidth = attrs.match(/(?:AVERAGE-BANDWIDTH|BANDWIDTH)=(\\d+)/i);
+          var quality = resolution ? resolution[1] + 'p'
+            : bandwidth ? Math.round(Number(bandwidth[1]) / 1000) + ' kbps'
+            : 'Variant';
+          var uri = '';
+          for (var j = i + 1; j < lines.length; j++) {
+            var next = lines[j].trim();
+            if (next && next.charAt(0) !== '#') { uri = next; break; }
+          }
+          if (!uri) continue;
+          try {
+            emitVideo(new URL(uri, url).href, 'hls.variant', {
+              format: 'hls', quality: quality, sourceUrl: url
+            });
+          } catch (e) {}
+        }
+      }).catch(function() {});
+    } catch (e) {}
+  }
 
   function isHttpUrl(url) {
     return typeof url === 'string' && /^https?:\\/\\//i.test(url);
@@ -126,16 +185,37 @@ const buildInjectedJavaScript = (
   function isSkippable(url) {
     return !isHttpUrl(url) || SKIP_RE.test(url) || SKIP_HOST_RE.test(url);
   }
-  function emitVideo(url, source) {
-    if (isStreamFound() || isSkippable(url)) return;
-    window.__flickStreamFound = true;
+  function emitVideo(url, source, extra) {
+    if (isSkippable(url)) return;
+    if (MULTI_STREAM) {
+      if (reportedUrls[url]) return;
+      reportedUrls[url] = true;
+    } else {
+      if (isStreamFound()) return;
+      window.__flickStreamFound = true;
+    }
+    var format = (extra && extra.format) || formatForUrl(url) || undefined;
     log(source + ' ' + url);
-    post({
+    if (!MULTI_STREAM) {
+      post({
+        type: 'video',
+        responseURL: url,
+        isWebM: /\\.webm($|\\?)/i.test(url)
+      });
+      return;
+    }
+    var payload = {
       type: 'video',
       responseURL: url,
-      isWebM: /\\.webm($|\\?)/i.test(url)
-    });
+      isWebM: /\\.webm($|[?#])/i.test(url),
+      format: format,
+      sourceUrl: extra && extra.sourceUrl
+    };
+    if (extra && extra.quality) payload.quality = extra.quality;
+    post(payload);
+    if (format === 'hls') parseHlsMaster(url);
   }
+
   function reportIfVideo(url, source) {
     if (!url || (!VIDEO_RE.test(url) && !VIDEO_HINT_RE.test(url))) return;
     emitVideo(url, source);
@@ -144,7 +224,8 @@ const buildInjectedJavaScript = (
     reportIfVideo(url, source);
   }
   function reportPlaylist(url, source) {
-    emitVideo(url, source);
+    var format = /hls/i.test(source) ? 'hls' : /dash|mpd/i.test(source) ? 'dash' : undefined;
+    emitVideo(url, source, format ? { format: format } : undefined);
   }
 
   function walkJson(node) {
@@ -878,10 +959,12 @@ export const WebViewScraper = ({
   previewStyle,
   muted,
   autoTap,
+  multiStream,
 }: WebViewScraperProps) => {
   const [webViewKey, setWebViewKey] = useState(0);
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasExtractedDataRef = useRef(false);
+  const extractedUrlsRef = useRef<Set<string>>(new Set());
   const timeoutMs =
     (timeoutSeconds ?? DEFAULT_SCRAPER_TIMEOUT_SECONDS) * 1000;
 
@@ -905,20 +988,41 @@ export const WebViewScraper = ({
 
   const muteMedia = muted ?? !debug;
   const shouldAutoTap = autoTap ?? !debug;
+  const multiStreamMode = multiStream ?? false;
   const injectedJavaScript = useMemo(
-    () => buildInjectedJavaScript(timeoutMs, muteMedia, shouldAutoTap),
-    [timeoutMs, muteMedia, shouldAutoTap],
+    () =>
+      buildInjectedJavaScript(
+        timeoutMs,
+        muteMedia,
+        shouldAutoTap,
+        multiStreamMode,
+      ),
+    [timeoutMs, muteMedia, shouldAutoTap, multiStreamMode],
   );
 
   // Reset the WebView when the target changes.
   useEffect(() => {
     hasExtractedDataRef.current = false;
+    extractedUrlsRef.current.clear();
     log('loading embed:', embedUrl);
     setWebViewKey((prev) => prev + 1);
   }, [embedUrl]);
 
   const emitExtracted = useCallback(
-    (url: string, isWebM: boolean) => {
+    (
+      url: string,
+      isWebM: boolean,
+      format?: ExtractedStream['format'],
+      quality?: string,
+      sourceUrl?: string,
+    ) => {
+      if (multiStreamMode) {
+        if (extractedUrlsRef.current.has(url)) return;
+        extractedUrlsRef.current.add(url);
+        log('resolved candidate:', url, format, quality);
+        onDataExtracted({ videoUrl: url, isWebM, format, quality, sourceUrl });
+        return;
+      }
       if (hasExtractedDataRef.current) return;
       hasExtractedDataRef.current = true;
       if (loadingTimerRef.current) {
@@ -929,13 +1033,19 @@ export const WebViewScraper = ({
       onDataExtracted({ videoUrl: url, isWebM });
       onLoading?.(false);
     },
-    [onDataExtracted, onLoading],
+    [multiStreamMode, onDataExtracted, onLoading],
   );
 
   const extractFromUrl = useCallback(
     (url?: string) => {
       if (!url || !NATIVE_VIDEO_RE.test(url)) return;
-      emitExtracted(url, /\.webm($|\?)/i.test(url));
+      const format = /\.m3u8(?:$|[?#])/i.test(url) ? 'hls'
+        : /\.mpd(?:$|[?#])/i.test(url) ? 'dash'
+        : /\.webm(?:$|[?#])/i.test(url) ? 'webm'
+        : /\.mkv(?:$|[?#])/i.test(url) ? 'mkv'
+        : /\.mp4(?:$|[?#])/i.test(url) ? 'mp4'
+        : undefined;
+      emitExtracted(url, /\.webm(?:$|[?#])/i.test(url), format);
     },
     [emitExtracted],
   );
@@ -958,7 +1068,13 @@ export const WebViewScraper = ({
       }
 
       if (data.type === 'video' && data.responseURL) {
-        emitExtracted(data.responseURL, !!data.isWebM);
+        emitExtracted(
+          data.responseURL,
+          !!data.isWebM,
+          data.format,
+          data.quality,
+          data.sourceUrl,
+        );
       }
     },
     [emitExtracted, onError],
@@ -978,13 +1094,24 @@ export const WebViewScraper = ({
     if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
     if (timeoutMs <= 0) return;
     loadingTimerRef.current = setTimeout(() => {
+      if (multiStreamMode) {
+        log(
+          `multi-stream listening window ended after ${timeoutMs}ms; candidates=${extractedUrlsRef.current.size}`,
+        );
+        onLoading?.(false);
+        if (extractedUrlsRef.current.size === 0) {
+          onError?.('Timed out while finding a stream.');
+        }
+        loadingTimerRef.current = null;
+        return;
+      }
       if (!hasExtractedDataRef.current) {
         log(`timeout after ${timeoutMs}ms - no stream found`);
         onLoading?.(false);
         onError?.('Timed out while finding a stream.');
       }
     }, timeoutMs);
-  }, [timeoutMs, onLoading, onError]);
+  }, [multiStreamMode, timeoutMs, onLoading, onError]);
 
   const handleError = useCallback(
     (event: WebViewErrorEvent) => {
