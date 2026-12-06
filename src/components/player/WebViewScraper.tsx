@@ -1039,13 +1039,13 @@ export const WebViewScraper = ({
   const extractFromUrl = useCallback(
     (url?: string) => {
       if (!url || !NATIVE_VIDEO_RE.test(url)) return;
-      const format = /\\.m3u8(?:$|[?#])/i.test(url) ? 'hls'
-        : /\\.mpd(?:$|[?#])/i.test(url) ? 'dash'
-        : /\\.webm(?:$|[?#])/i.test(url) ? 'webm'
-        : /\\.mkv(?:$|[?#])/i.test(url) ? 'mkv'
-        : /\\.mp4(?:$|[?#])/i.test(url) ? 'mp4'
+      const format = /\.m3u8(?:$|[?#])/i.test(url) ? 'hls'
+        : /\.mpd(?:$|[?#])/i.test(url) ? 'dash'
+        : /\.webm(?:$|[?#])/i.test(url) ? 'webm'
+        : /\.mkv(?:$|[?#])/i.test(url) ? 'mkv'
+        : /\.mp4(?:$|[?#])/i.test(url) ? 'mp4'
         : undefined;
-      emitExtracted(url, /\\.webm(?:$|[?#])/i.test(url), format);
+      emitExtracted(url, /\.webm(?:$|[?#])/i.test(url), format);
     },
     [emitExtracted],
   );
