@@ -32,6 +32,7 @@ import {
 } from '@/src/services/SportsPlaylistService';
 import { DaddyLiveService, type LiveChannel } from '@/src/services/DaddyLiveService';
 import { matchChannels } from '@/src/utils/sportsMatch';
+import { SportsAddonPanel } from '@/src/components/SportsAddonPanel';
 import type { RootStackParamList } from '@/src/navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -350,6 +351,10 @@ export const LiveSportsScreen = () => {
             />
           ))}
         </HStack>
+      </Box>
+
+      <Box style={{ paddingHorizontal: padding }}>
+        <SportsAddonPanel />
       </Box>
 
       <Box className="mb-3">
