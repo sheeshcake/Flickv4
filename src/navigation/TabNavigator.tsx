@@ -8,6 +8,7 @@ import {
   Home as HomeIcon,
   Radio as LiveIcon,
   Trophy as SportsIcon,
+  MonitorPlay as SportsPlusIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from 'lucide-react-native';
@@ -17,6 +18,7 @@ import { SettingsScreen } from '@/src/screens/SettingsScreen';
 import { DownloadsScreen } from '@/src/screens/DownloadsScreen';
 import { LiveTvScreen } from '@/src/screens/LiveTvScreen';
 import { LiveSportsScreen } from '@/src/screens/LiveSportsScreen';
+import { SportsPlusScreen } from '@/src/screens/SportsPlusScreen';
 import { LIVE_TV_CONFIG } from '@/src/config/env';
 import { useAdmin } from '@/src/hooks/useAdmin';
 
@@ -25,6 +27,7 @@ export type MainTabParamList = {
   Search: undefined;
   Live: undefined;
   Sports: undefined;
+  SportsPlus: undefined;
   Downloads: undefined;
   Settings: undefined;
 };
@@ -80,15 +83,27 @@ export const TabNavigator = () => {
         />
       ) : null}
       {sportsEnabled ? (
-        <Tab.Screen
-          name="Sports"
-          component={LiveSportsScreen}
-          options={{
-            tabBarIcon: ({ color, size }) => (
-              <SportsIcon color={color} size={size} />
-            ),
-          }}
-        />
+        <>
+          <Tab.Screen
+            name="Sports"
+            component={LiveSportsScreen}
+            options={{
+              tabBarIcon: ({ color, size }) => (
+                <SportsIcon color={color} size={size} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="SportsPlus"
+            component={SportsPlusScreen}
+            options={{
+              tabBarLabel: 'Sports+',
+              tabBarIcon: ({ color, size }) => (
+                <SportsPlusIcon color={color} size={size} />
+              ),
+            }}
+          />
+        </>
       ) : null}
       {downloadsEnabled ? (
         <Tab.Screen
