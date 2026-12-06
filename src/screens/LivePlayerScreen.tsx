@@ -89,9 +89,17 @@ export const LivePlayerScreen = ({
 
   const source = useMemo<ReactVideoSource | null>(() => {
     if (!stream?.url) return null;
+
+    const uri = stream.url;
+    const type = /\.m3u8(?:$|[?#])/i.test(uri)
+      ? 'm3u8'
+      : /\.mpd(?:$|[?#])/i.test(uri)
+        ? 'mpd'
+        : undefined;
+
     return {
-      uri: stream.url,
-      type: /\.mpd(\?|$)/i.test(stream.url) ? 'mpd' : 'm3u8',
+      uri,
+      ...(type ? { type } : {}),
       headers: stream.headers,
     };
   }, [stream]);
