@@ -14,7 +14,6 @@ on:
   push:
     branches:
       - v2.x.x
-      - sports-plus
   workflow_dispatch:
     inputs:
       app_version:
